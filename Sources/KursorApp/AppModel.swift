@@ -24,6 +24,8 @@ final class AppModel: ObservableObject {
     private var mouse: G502Driver?
     private var keyboard: EvoFoxRoninDriver?
     private let hardware = DispatchQueue(label: "kursor.hardware")
+    private var tracker = ConnectionTracker()
+    private var watchTimer: Timer?
 
     init() {
         do {
@@ -36,6 +38,7 @@ final class AppModel: ObservableObject {
             lastMessage = "Could not read saved profiles, using defaults: \(error.localizedDescription)"
         }
         refreshDevices()
+        watchForPlugAndUnplug()
     }
 
     var activeProfile: Profile? {
@@ -92,7 +95,34 @@ final class AppModel: ObservableObject {
                                detail: mouse == nil ? "Not found" : "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")")
                 self.setStatus(.keyboard, name: "EvoFox Ronin", connected: keyboard != nil,
                                detail: keyboard == nil ? "Not found" : "Connected")
+
+                var now: Set<DeviceKind> = []
+                if mouse != nil { now.insert(.mouse) }
+                if keyboard != nil { now.insert(.keyboard) }
+                let appeared = self.tracker.update(now)
+                if !appeared.isEmpty, let profile = self.activeProfile {
+                    self.apply(profile, to: appeared)
+                }
             }
+        }
+    }
+
+    /// Every 3 s, lists (without opening) the devices that are plugged in, and rescans
+    /// only when that differs from what the menu shows.
+    private func watchForPlugAndUnplug() {
+        watchTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkPresence() }
+        }
+    }
+
+    private func checkPresence() {
+        let shown = tracker.connected
+        hardware.async { [weak self] in
+            var present: Set<DeviceKind> = []
+            if DeviceFinder.g502() != nil { present.insert(.mouse) }
+            if EvoFoxRoninDriver.findDevice() != nil { present.insert(.keyboard) }
+            guard present != shown else { return }
+            Task { @MainActor in self?.refreshDevices() }
         }
     }
 
@@ -101,10 +131,10 @@ final class AppModel: ObservableObject {
         devices[index] = DeviceStatus(id: kind, name: name, connected: connected, detail: detail)
     }
 
-    private func apply(_ profile: Profile) {
+    private func apply(_ profile: Profile, to kinds: Set<DeviceKind> = [.mouse, .keyboard]) {
         var drivers: [DeviceDriver] = []
-        if let mouse { drivers.append(mouse) }
-        if let keyboard { drivers.append(keyboard) }
+        if let mouse, kinds.contains(.mouse) { drivers.append(mouse) }
+        if let keyboard, kinds.contains(.keyboard) { drivers.append(keyboard) }
         let targets = drivers
         guard !targets.isEmpty else {
             lastMessage = "Switched to \(profile.name). No devices connected yet."

@@ -11,10 +11,17 @@ public final class G502Driver: DeviceDriver, @unchecked Sendable {
         self.displayName = KnownDevices.g502ProductIDs[device.productID] ?? device.product
     }
 
-    /// Finds the plugged-in G502, or returns nil.
-    public static func connect() throws -> G502Driver? {
+    /// Finds the plugged-in G502, or returns nil. Retries the open once, after a second,
+    /// if it fails the way it does right after the mouse is plugged in.
+    public static func connect(retryDelay: TimeInterval = 1.0) throws -> G502Driver? {
         guard let device = DeviceFinder.g502() else { return nil }
-        return try G502Driver(device: device)
+        do {
+            return try G502Driver(device: device)
+        } catch let error as HIDError where error.isTransientOpenFailure {
+            Thread.sleep(forTimeInterval: retryDelay)
+            guard let again = DeviceFinder.g502() else { return nil }
+            return try G502Driver(device: again)
+        }
     }
 
     /// Puts the mouse in host mode so DPI changes from Kursor stick.

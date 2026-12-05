@@ -1,6 +1,6 @@
 import Foundation
 
-public enum DeviceKind: String, Codable, Sendable { case keyboard, mouse }
+public enum DeviceKind: String, Codable, Sendable, Hashable { case keyboard, mouse }
 
 public enum DriverError: Error, CustomStringConvertible {
     case notImplemented(String)
