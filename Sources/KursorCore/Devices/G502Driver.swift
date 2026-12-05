@@ -53,7 +53,13 @@ public final class G502Driver: DeviceDriver, @unchecked Sendable {
         try ColorLEDEffects(channel: channel).zones()
     }
 
+    /// The effect IDs each zone supports, in the order setZoneEffect indexes them.
+    public func lightingEffectIDs(zone: UInt8) throws -> [UInt16] {
+        try ColorLEDEffects(channel: channel).effectIDs(zone: zone)
+    }
+
     /// Sets the same effect on every light zone (logo and DPI strip).
+    /// On this G502 HERO only the logo visibly changes; the DPI strip keeps showing the DPI level.
     public func setLighting(_ effect: ColorLEDEffects.Effect) throws {
         let leds = try ColorLEDEffects(channel: channel)
         try takeHostControl()

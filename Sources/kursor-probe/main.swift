@@ -115,6 +115,8 @@ func g502(_ args: [String]) {
         case "zones":
             for zone in try driver.lightingZones() {
                 print("  zone \(zone.index): \(zone.name) (location \(zone.location), \(zone.effectCount) effects)")
+                let ids = try driver.lightingEffectIDs(zone: zone.index)
+                print("    effect IDs by index: \(ids.map { String(format: "0x%02X", $0) }.joined(separator: ", "))")
             }
         case "light":
             guard args.count >= 2 else { usage() }

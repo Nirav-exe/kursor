@@ -60,8 +60,24 @@ public struct ColorLEDEffects: Sendable {
     /// `persist: false` changes the lights in RAM only. Kursor re-applies the active profile
     /// whenever the mouse connects, so it never needs to write the mouse's flash memory.
     public func set(_ effect: Effect, zone: UInt8, persist: Bool = false) throws {
-        try channel.call(featureIndex: index, function: 0x3,
-                         params: Self.setZoneEffectParams(zone: zone, effect: effect, persist: persist))
+        var params = Self.setZoneEffectParams(zone: zone, effect: effect, persist: persist)
+        // setZoneEffect takes the effect's index in the zone's effect list, not its effect ID
+        // (on the G502 HERO, breathing is ID 0x0A but sits at a lower index).
+        guard let effectIndex = try effectIDs(zone: zone).firstIndex(of: UInt16(effect.mode)) else {
+            throw HIDPPError.badReply
+        }
+        params[1] = UInt8(effectIndex)
+        try channel.call(featureIndex: index, function: 0x3, params: params)
+    }
+
+    /// The effect IDs a zone supports, in effect-index order (getZoneEffectInfo, function 2).
+    public func effectIDs(zone: UInt8) throws -> [UInt16] {
+        let count = try zones().first { $0.index == zone }?.effectCount ?? 0
+        return try (0..<count).map { i in
+            let reply = try channel.call(featureIndex: index, function: 0x2, params: [zone, i])
+            guard reply.count >= 4 else { throw HIDPPError.badReply }
+            return UInt16(reply[2]) << 8 | UInt16(reply[3])
+        }
     }
 
     /// Builds the 13 parameter bytes of setZoneEffect. Pure, so it is unit-tested.

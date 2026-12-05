@@ -1,0 +1,46 @@
+G502 HERO lighting test (HID++ 0x8070), 2026-12-05, mouse on the USB-C hub.
+All writes RAM-only (persist byte 0); the mouse's flash was not touched.
+
+$ swift build        -> Build complete
+$ swift test         -> Executed 26 tests, with 0 failures
+
+$ swift run kursor-probe g502 zones   (first run, before the fix)
+  zone 0: Primary (location 1, 4 effects)
+  zone 1: Logo (location 2, 4 effects)
+
+$ swift run kursor-probe g502 light 00C8FF
+Mouse lights set: fixed(KursorCore.RGBColor(red: 0, green: 200, blue: 255))
+User: "yes its turn cyan but not sure about dpi"
+
+$ swift run kursor-probe g502 light breathe FF0000
+error: The device returned HID++ error 2 (invalid argument).
+
+Cause: setZoneEffect (function 3) takes the effect's index in the zone's
+effect list, not its effect ID. Breathing is ID 0x0A, which is out of range
+as an index. Fixed (0x01) and cycle (0x03) only worked by coincidence.
+Fix (one attempt): read the list with getZoneEffectInfo (function 2) and
+send the index. `g502 zones` now prints the list:
+
+$ swift run kursor-probe g502 zones   (after the fix)
+  zone 0: Primary (location 1, 4 effects)
+    effect IDs by index: 0x00, 0x01, 0x0A, 0x03
+  zone 1: Logo (location 2, 4 effects)
+    effect IDs by index: 0x00, 0x01, 0x0A, 0x03
+
+$ swift run kursor-probe g502 light breathe FF0000
+Mouse lights set: breathing(KursorCore.RGBColor(red: 255, green: 0, blue: 0), periodMs: 4000, intensity: 100)
+User: only the logo pulses; the DPI strip stays as one steady LED.
+
+$ swift run kursor-probe g502 light cycle
+Mouse lights set: cycle(periodMs: 10000, intensity: 100)
+User: "yes" (cycling through rainbow colours)
+
+$ swift run kursor-probe g502 onboard
+The mouse is back on its stored (onboard) profile.
+$ swift run kursor-probe g502 dpi
+Current DPI: 6400
+Supported: 100 to 25600 in steps of 50
+User: "yes" (lights back to how they were before the test)
+
+Known limit: the Primary zone (DPI strip) accepts every effect without error,
+but visibly keeps showing the DPI level. Only the logo changes.
