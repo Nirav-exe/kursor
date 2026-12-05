@@ -37,10 +37,10 @@ nirav-blog (`static/css/main.css`), so both feel like one family.
 `Resources/icon/AppIcon.svg` is the source; `swift scripts/make-icon.swift` renders it
 into `Resources/AppIcon.icns` and `docs/screenshots/app-icon.png`.
 
-- A chunky white cursor arrow with a thick navy (#151A3D) outline, pointing up-left, on a
-  bright blue tile (#5B9BFF to #2B4FE6) with a soft top sheen and a thin light rim.
-- Three keycap-style stripes across the arrow's tail in coral, amber and mint: the
-  keyboard's RGB lighting, on the mouse's pointer.
+- A "K" built from two symbols, "|" and "<": the "|" is a tall white keycap-like bar
+  with coral, amber and mint RGB stripes at its foot (the keyboard), and the "<" is a
+  mouse pointer's notched arrowhead pointing into it (the mouse). Thick navy (#151A3D)
+  outlines, on a bright blue tile (#5B9BFF to #2B4FE6) with a soft top sheen and rim.
 - A flat offset shadow and one gloss highlight on the arrow; no fine detail, so the same
   drawing stays crisp from 16 px to 1024 px.
 - Style reference: bold, single-object App Store icons (one chunky illustrated object,

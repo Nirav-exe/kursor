@@ -1,8 +1,8 @@
 // Renders Kursor's app icon from Resources/icon/AppIcon.svg and builds Resources/AppIcon.icns.
 // Usage: swift scripts/make-icon.swift   (run from the repository root)
 //
-// The design lives in the SVG (a chunky cursor arrow with RGB keycap stripes on a blue
-// tile); this script only rasterises it at every icon size with AppKit's SVG support.
+// The design lives in the SVG (a K made of a "|" keycap bar with RGB stripes and a "<"
+// mouse-pointer arrowhead, on a blue tile); this script only rasterises it at every size.
 import AppKit
 
 let root = FileManager.default.currentDirectoryPath
