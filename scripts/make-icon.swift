@@ -120,9 +120,6 @@ func drawIcon(size: CGFloat) -> NSBitmapImageRep {
                atLocations: [0, 0.5, 1], colorSpace: .sRGB)!
         .draw(in: facePath, angle: -90)
 
-    // The K sits under the glass: deep navy, a faint lift at the top, light caught on its top edges.
-    NSGradient(colors: [hex(0x26305A), hex(navy)])!.draw(in: k, angle: -90)
-    innerShadow(k, color: hex(0xFFFFFF, 0.30), blur: 10 * s, offset: NSSize(width: 0, height: -7 * s))
 
     // Soft inner shadow along the bottom of the face, under the glass.
     innerShadow(facePath, color: hex(0x7A5A10, 0.45), blur: 40 * s, offset: NSSize(width: 0, height: 22 * s))
@@ -154,8 +151,61 @@ func drawIcon(size: CGFloat) -> NSBitmapImageRep {
         .draw(in: rim.outline(width: 6 * s), angle: -45)
     NSGraphicsContext.restoreGraphicsState()
 
+    drawGlassK(k, s: s)
+
     NSGraphicsContext.restoreGraphicsState()
     return rep
+}
+
+/// The K as a piece of navy Liquid Glass lying on the tile.
+func drawGlassK(_ k: NSBezierPath, s: CGFloat) {
+    let kcg = k.cgPath
+
+    // A soft shadow under the letter, cast from an off-canvas copy so it never shows through.
+    NSGraphicsContext.saveGraphicsState()
+    let away = 4096 * s
+    let drop = NSShadow()
+    drop.shadowColor = hex(0x5A3F00, 0.40)
+    drop.shadowBlurRadius = 18 * s
+    drop.shadowOffset = NSSize(width: -away, height: -10 * s)
+    drop.set()
+    let offCanvas = k.copy() as! NSBezierPath
+    offCanvas.transform(using: AffineTransform(translationByX: away, byY: 0))
+    NSColor.black.setFill()
+    offCanvas.fill()
+    NSGraphicsContext.restoreGraphicsState()
+
+    // Body: still clearly navy, lightening toward the top like a lens.
+    NSGradient(colors: [hex(0x3C4C8C), hex(0x252E5A), hex(navy), hex(0x141930)],
+               atLocations: [0, 0.4, 0.75, 1], colorSpace: .sRGB)!
+        .draw(in: k, angle: -90)
+
+    // Soft inner glow all round the inside of the letter.
+    innerShadow(k, color: hex(0x9DB4FF, 0.45), blur: 26 * s, offset: .zero)
+
+    // Refraction: a darker edge along the bottom and right.
+    innerShadow(k, color: hex(0x05070F, 0.75), blur: 9 * s, offset: NSSize(width: -7 * s, height: 7 * s))
+
+    // Specular band across the upper part of the letter, inset so it follows the K's shape.
+    let inset = kcg.subtracting(kcg.copy(strokingWithWidth: 30 * s, lineCap: .round, lineJoin: .round, miterLimit: 10))
+    let b = kcg.boundingBoxOfPath
+    let band = CGMutablePath()
+    band.move(to: CGPoint(x: b.minX - 10, y: b.maxY + 10))
+    band.addLine(to: CGPoint(x: b.minX - 10, y: b.maxY - b.height * 0.42))
+    band.addCurve(to: CGPoint(x: b.maxX + 10, y: b.maxY - b.height * 0.30),
+                  control1: CGPoint(x: b.midX - b.width * 0.1, y: b.maxY - b.height * 0.30),
+                  control2: CGPoint(x: b.midX + b.width * 0.2, y: b.maxY - b.height * 0.24))
+    band.addLine(to: CGPoint(x: b.maxX + 10, y: b.maxY + 10))
+    band.closeSubpath()
+    let highlight = NSBezierPath(cgPath: inset.intersection(band))
+    NSGradient(colors: [hex(0xFFFFFF, 0.55), hex(0xFFFFFF, 0.20), hex(0xFFFFFF, 0.0)],
+               atLocations: [0, 0.55, 1], colorSpace: .sRGB)!
+        .draw(in: highlight, angle: -90)
+
+    // Crisp light rim along the top and left edges.
+    innerShadow(k, color: hex(0xFFFFFF, 0.95), blur: 2.5 * s, offset: NSSize(width: 4 * s, height: -4 * s))
+    // A whisper of rim on the lower edges too, as glass catches light all round.
+    innerShadow(k, color: hex(0xFFFFFF, 0.22), blur: 2 * s, offset: NSSize(width: -3 * s, height: 3 * s))
 }
 
 // MARK: - Menu bar template

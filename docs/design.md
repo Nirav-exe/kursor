@@ -47,9 +47,13 @@ every Mac.
   Liquid Glass finish: a slight top-to-bottom gradient on the butter face and
   navy rim, a bright sheen across the top fading out in a gentle curve, a fine
   specular rim just inside the navy border (brightest top-left), a soft warm
-  inner shadow at the bottom, and a faint light on the K's top edges as if it
-  sits under the glass.
-- At 16 and 32 px the tile is flat (no glass details), snapped to whole pixels
+  inner shadow at the bottom.
+- The K is its own piece of navy Liquid Glass lying on the tile: still clearly
+  navy, lightening toward the top like a lens, with a soft inner glow, a
+  specular band across its upper part inset to follow the letter's shape, a
+  crisp light rim along the top and left edges, a darker refraction edge along
+  the bottom and right, and a soft warm shadow beneath it.
+- At 16 and 32 px the tile and K are flat (no glass details), snapped to whole pixels
   with at least a 1 px rim, so it stays crisp.
 - Menu bar: `Resources/MenuBarIcon.png` / `MenuBarIcon@2x.png` (18 pt), the same
   K in black on transparent, for use as a template image.
