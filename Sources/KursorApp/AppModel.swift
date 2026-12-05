@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import IOKit.hid
 import KursorCore
 import SwiftUI
 
@@ -84,17 +85,25 @@ final class AppModel: ObservableObject {
 
     func refreshDevices() {
         hardware.async { [weak self] in
-            let mouse = try? G502Driver.connect()
-            let keyboard = try? EvoFoxRoninDriver.connect()
+            var mouseError: Error?
+            var keyboardError: Error?
+            let mouse: G502Driver?
+            let keyboard: EvoFoxRoninDriver?
+            do { mouse = try G502Driver.connect() } catch { mouse = nil; mouseError = error }
+            do { keyboard = try EvoFoxRoninDriver.connect() } catch { keyboard = nil; keyboardError = error }
             let dpi = try? mouse?.currentDPI()
             Task { @MainActor in
                 guard let self else { return }
                 self.mouse = mouse
                 self.keyboard = keyboard
                 self.setStatus(.mouse, name: mouse?.displayName ?? "Logitech G502", connected: mouse != nil,
-                               detail: mouse == nil ? "Not found" : "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")")
+                               detail: mouse != nil ? "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")"
+                                   : Self.notConnectedDetail(mouseError))
                 self.setStatus(.keyboard, name: "EvoFox Ronin", connected: keyboard != nil,
-                               detail: keyboard == nil ? "Not found" : "Connected")
+                               detail: keyboard != nil ? "Connected" : Self.notConnectedDetail(keyboardError))
+                if [mouseError, keyboardError].contains(where: Self.isBlockedByInputMonitoring) {
+                    self.askForInputMonitoring()
+                }
 
                 var now: Set<DeviceKind> = []
                 if mouse != nil { now.insert(.mouse) }
@@ -124,6 +133,33 @@ final class AppModel: ObservableObject {
             guard present != shown else { return }
             Task { @MainActor in self?.refreshDevices() }
         }
+    }
+
+    /// "Not found" when the device is not plugged in; the open error when it is but cannot be opened
+    /// (most often a missing Input Monitoring permission).
+    private static func isBlockedByInputMonitoring(_ error: Error?) -> Bool {
+        (error as? HIDError)?.isTransientOpenFailure ?? false
+    }
+
+    private var askedForInputMonitoring = false
+
+    /// Both devices share their settings channel with their typing/clicking interface, so macOS
+    /// asks for Input Monitoring. Ask once per launch; macOS shows its prompt or adds Kursor to
+    /// System Settings > Privacy & Security > Input Monitoring.
+    private func askForInputMonitoring() {
+        guard !askedForInputMonitoring else { return }
+        askedForInputMonitoring = true
+        if !IOHIDRequestAccess(kIOHIDRequestTypeListenEvent) {
+            lastMessage = "Turn on Kursor in System Settings > Privacy & Security > Input Monitoring, then press Scan again."
+        }
+    }
+
+    private static func notConnectedDetail(_ error: Error?) -> String {
+        guard let error else { return "Not found" }
+        if isBlockedByInputMonitoring(error) {
+            return "Needs Input Monitoring"
+        }
+        return "Could not open: \(error)"
     }
 
     private func setStatus(_ kind: DeviceKind, name: String, connected: Bool, detail: String) {

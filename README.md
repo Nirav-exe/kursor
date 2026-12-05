@@ -32,6 +32,13 @@ make run     # build, sign and open Kursor.app
 
 Requires macOS 15 or later on Apple silicon.
 
+## Where to find it
+
+Kursor lives in the menu bar (top right, a keyboard-shaped icon) and has no Dock icon.
+On a MacBook with a notch the icon can be hidden behind it when the menu bar is full.
+The dashboard window opens when Kursor starts, and again whenever you open Kursor.app
+while it is already running.
+
 ## Privacy, in short
 
 No internet access, no analytics, nothing recorded. Permissions are asked only when the

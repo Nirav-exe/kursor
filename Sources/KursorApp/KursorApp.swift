@@ -1,8 +1,22 @@
+import AppKit
 import KursorCore
 import SwiftUI
 
+extension Notification.Name {
+    /// Posted when Kursor is opened again while it is already running.
+    static let showDashboard = Notification.Name("kursor.showDashboard")
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        NotificationCenter.default.post(name: .showDashboard, object: nil)
+        return true
+    }
+}
+
 @main
 struct KursorApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
 
     var body: some Scene {
@@ -10,7 +24,7 @@ struct KursorApp: App {
             MenuBarView()
                 .environmentObject(model)
         } label: {
-            Image(systemName: model.activeProfile?.symbol ?? "keyboard")
+            MenuBarIcon(symbol: model.activeProfile?.symbol ?? "keyboard")
         }
         .menuBarExtraStyle(.window)
 
@@ -21,5 +35,23 @@ struct KursorApp: App {
                 .tint(Theme.mint)
         }
         .windowResizability(.contentMinSize)
+    }
+}
+
+/// The menu bar icon. It lives for the whole run, so it also opens the dashboard at launch
+/// and whenever Kursor is opened again (the icon can hide behind a MacBook's notch).
+private struct MenuBarIcon: View {
+    let symbol: String
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: symbol)
+            .onAppear(perform: showDashboard)
+            .onReceive(NotificationCenter.default.publisher(for: .showDashboard)) { _ in showDashboard() }
+    }
+
+    private func showDashboard() {
+        openWindow(id: "dashboard")
+        NSApp.activate()
     }
 }

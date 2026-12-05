@@ -74,7 +74,8 @@ extension View {
     func glassButton(prominent: Bool = false) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
-            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass) }
+            if prominent { self.buttonStyle(.glassProminent).tint(Theme.mint).foregroundStyle(Color(hex: 0x12261F)) }
+            else { self.buttonStyle(.glass).tint(nil) }
         } else {
             if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }
         }

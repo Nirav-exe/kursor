@@ -179,10 +179,12 @@ struct ProfileEditor: View {
                                 .font(.system(.body, design: .rounded).weight(.semibold))
                             Text("Level \(index + 1)").font(.system(.caption2, design: .monospaced))
                         }
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, 18).padding(.vertical, 8)
+                        .foregroundStyle(active ? Color(hex: 0x12261F) : Color.primary)
+                        .contentShape(Capsule())
+                        .glassSurface(in: Capsule(), tint: active ? Theme.mint : nil, interactive: true)
                     }
-                    .glassButton(prominent: active)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.plain)
                     .help("Use this level when the profile is active")
                     .accessibilityLabel("Level \(index + 1), \(profile.mouse.dpiLevels[index]) DPI")
                     .accessibilityAddTraits(active ? .isSelected : [])
