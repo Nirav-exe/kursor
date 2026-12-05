@@ -52,5 +52,5 @@ into `Resources/AppIcon.icns` and `docs/screenshots/app-icon.png`.
 ## Menu bar mark
 
 `Sources/KursorApp/MenuBarLogo.swift` draws the same "|<" from the app icon's geometry as
-a one-colour template image (18 pt high), so macOS tints it for light and dark menu bars.
+a one-colour template image (14 pt high), so macOS tints it for light and dark menu bars.
 The bar keeps three notches where the icon has its RGB stripes.

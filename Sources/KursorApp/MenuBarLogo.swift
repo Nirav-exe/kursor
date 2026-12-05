@@ -4,7 +4,7 @@ import AppKit
 /// and a mouse-pointer arrowhead), drawn as a template image so macOS tints it for light
 /// and dark menu bars.
 enum MenuBarLogo {
-    static func image(height: CGFloat = 18) -> NSImage {
+    static func image(height: CGFloat = 14) -> NSImage {
         // Drawn in the app icon's 1024-unit space, cropped to the mark (x 262…782, y 242…782).
         let crop = CGRect(x: 262, y: 242, width: 520, height: 540)
         let scale = height / crop.height
