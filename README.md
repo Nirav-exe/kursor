@@ -52,7 +52,7 @@ password when signing.
 
 - **Dashboard:** opens when Kursor starts. While it is open, Kursor shows in the Dock and
   in Cmd-Tab like any app. Close the window and Kursor keeps running quietly.
-- **Menu bar:** Kursor's "|<" mark (top right), the app icon's K drawn in one colour.
+- **Menu bar:** Kursor's "|<" mark (top right), the app icon's K with a red bar and a blue arrow.
   Click it to switch profiles or open the dashboard. On a MacBook with a notch, the icon
   can hide behind the notch when the menu bar is full.
 - **Open it again:** opening Kursor.app while it is running brings the dashboard back.
