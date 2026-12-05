@@ -34,6 +34,9 @@ Optional, if you rebuild often: `scripts/make-signing-cert.sh` adds a self-signe
 "Kursor Local Signing" certificate to your login keychain. `scripts/bundle.sh` then
 signs with it instead of ad-hoc, so macOS keeps Kursor's Input Monitoring permission
 across rebuilds. It is used only for builds on your Mac; release builds stay ad-hoc.
+macOS may ask for your login password each time codesign uses the key; click
+"Always Allow" on that prompt to stop it. To remove the certificate:
+`security delete-identity -c "Kursor Local Signing"`.
 
 Requires macOS 15 or later on Apple silicon.
 
