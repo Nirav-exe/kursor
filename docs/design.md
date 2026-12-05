@@ -48,3 +48,9 @@ into `Resources/AppIcon.icns` and `docs/screenshots/app-icon.png`.
   drawing stays crisp from 16 px to 1024 px.
 - Style reference: bold, single-object App Store icons (one chunky illustrated object,
   thick outline, saturated gradient tile).
+
+## Menu bar mark
+
+`Sources/KursorApp/MenuBarLogo.swift` draws the same "|<" from the app icon's geometry as
+a one-colour template image (18 pt high), so macOS tints it for light and dark menu bars.
+The bar keeps three notches where the icon has its RGB stripes.

@@ -136,7 +136,7 @@ struct ProfileEditor: View {
             CardHeader(title: "Profile", symbol: profile.symbol)
             TextField("Name", text: $profile.name)
                 .textFieldStyle(.roundedBorder)
-            Text("Icon, shown in the menu bar while this profile is on")
+            Text("Icon")
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 ForEach(iconChoices, id: \.self) { symbol in

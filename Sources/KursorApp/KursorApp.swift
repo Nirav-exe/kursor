@@ -24,7 +24,7 @@ struct KursorApp: App {
             MenuBarView()
                 .environmentObject(model)
         } label: {
-            MenuBarIcon(symbol: model.activeProfile?.symbol ?? "keyboard")
+            MenuBarIcon()
         }
         .menuBarExtraStyle(.window)
 
@@ -41,11 +41,11 @@ struct KursorApp: App {
 /// The menu bar icon. It lives for the whole run, so it also opens the dashboard at launch
 /// and whenever Kursor is opened again (the icon can hide behind a MacBook's notch).
 private struct MenuBarIcon: View {
-    let symbol: String
     @Environment(\.openWindow) private var openWindow
+    private static let logo = MenuBarLogo.image()
 
     var body: some View {
-        Image(systemName: symbol)
+        Image(nsImage: Self.logo)
             .onAppear(perform: showDashboard)
             .onReceive(NotificationCenter.default.publisher(for: .showDashboard)) { _ in showDashboard() }
     }
