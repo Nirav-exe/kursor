@@ -227,8 +227,10 @@ struct ProfileEditor: View {
                 }
             }
             if profile.mouse.dpiLevels.indices.contains(profile.mouse.activeDPIIndex) {
-                Stepper("Level \(profile.mouse.activeDPIIndex + 1): \(profile.mouse.dpiLevels[profile.mouse.activeDPIIndex]) DPI",
-                        value: $profile.mouse.dpiLevels[profile.mouse.activeDPIIndex], in: 100...25600, step: 50)
+                Text("Level \(profile.mouse.activeDPIIndex + 1): scroll or tap a preset. Max \(model.dpiCapability.presets.last ?? 25600) DPI.")
+                    .font(.caption).foregroundStyle(.secondary)
+                DPIScroller(presets: model.dpiCapability.presets,
+                            value: $profile.mouse.dpiLevels[profile.mouse.activeDPIIndex])
             }
             HStack {
                 Button("Add level") { profile.mouse.dpiLevels.append(profile.mouse.dpiLevels.last ?? 800) }
@@ -509,5 +511,96 @@ struct PrivacyView: View {
         }
         .background(GlassBackdrop())
         .navigationTitle("Privacy")
+    }
+}
+
+/// A sideways strip of DPI presets. The pill in the middle is tinted glass; the rest are
+/// clear glass over a colour band, so the band shows through as they slide past.
+struct DPIScroller: View {
+    let presets: [Int]
+    @Binding var value: Int
+    @State private var centered: Int?
+    private let pillWidth: CGFloat = 92
+
+    private func nearest(_ dpi: Int) -> Int? {
+        presets.min { abs($0 - dpi) < abs($1 - dpi) }
+    }
+
+    private func step(_ by: Int) {
+        guard let current = centered ?? nearest(value), let i = presets.firstIndex(of: current) else { return }
+        let next = presets[min(max(i + by, 0), presets.count - 1)]
+        withAnimation(.snappy) { centered = next }
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button { step(-1) } label: { Image(systemName: "chevron.left").frame(width: 22, height: 22) }
+                .glassButton().buttonBorderShape(.circle)
+                .help("Lower DPI")
+            GeometryReader { geo in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 10) {
+                        ForEach(presets, id: \.self) { dpi in
+                            pill(dpi)
+                                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                                    content
+                                        .scaleEffect(1 - min(abs(phase.value), 1) * 0.2)
+                                        .opacity(1 - min(abs(phase.value), 1) * 0.4)
+                                }
+                                .id(dpi)
+                        }
+                    }
+                    .scrollTargetLayout()
+                    .padding(.vertical, 8)
+                }
+                .contentMargins(.horizontal, max(0, (geo.size.width - pillWidth) / 2), for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
+                .scrollPosition(id: $centered, anchor: .center)
+            }
+            .frame(height: 76)
+            .background(
+                Capsule().fill(LinearGradient(colors: [Theme.mint, Theme.sky, Theme.butter, Theme.pink],
+                                              startPoint: .leading, endPoint: .trailing))
+                    .opacity(0.45)
+                    .padding(.vertical, 18)
+            )
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
+                                         .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                                 startPoint: .leading, endPoint: .trailing))
+            Button { step(1) } label: { Image(systemName: "chevron.right").frame(width: 22, height: 22) }
+                .glassButton().buttonBorderShape(.circle)
+                .help("Higher DPI")
+        }
+        .onAppear { centered = nearest(value) }
+        .onChange(of: value) { _, newValue in
+            if centered != newValue { centered = nearest(newValue) }
+        }
+        .onChange(of: centered) { _, newValue in
+            // Ignore the position set to show a value that is not itself a preset.
+            guard let newValue, newValue != value, newValue != nearest(value) || presets.contains(value) else { return }
+            value = newValue
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("DPI presets")
+        .accessibilityValue("\(value) DPI")
+    }
+
+    private func pill(_ dpi: Int) -> some View {
+        let selected = dpi == centered
+        return Button { withAnimation(.snappy) { centered = dpi } } label: {
+            VStack(spacing: 0) {
+                Text(dpi.formatted())
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                Text("DPI").font(.system(.caption2, design: .rounded))
+            }
+            .frame(width: pillWidth, height: 56)
+            .foregroundStyle(selected ? Color(hex: 0x12261F) : Color.primary)
+            .glassPill(tinted: selected)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(dpi) DPI")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

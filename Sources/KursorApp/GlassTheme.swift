@@ -85,6 +85,28 @@ extension View {
     }
 }
 
+extension View {
+    /// A capsule of glass: mint-tinted when selected, clear (see-through) otherwise.
+    @ViewBuilder
+    func glassPill(tinted: Bool) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            self.glassEffect(tinted ? Glass.regular.tint(Theme.mint) : Glass.clear, in: Capsule())
+        } else {
+            fallbackPill(tinted: tinted)
+        }
+        #else
+        fallbackPill(tinted: tinted)
+        #endif
+    }
+
+    private func fallbackPill(tinted: Bool) -> some View {
+        self
+            .background(tinted ? AnyShapeStyle(Theme.mint) : AnyShapeStyle(.ultraThinMaterial.opacity(0.6)), in: Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(tinted ? 0.4 : 0.22), lineWidth: 1))
+    }
+}
+
 /// Groups glass shapes so they blend and morph together on macOS 26+.
 struct GlassGroup<Content: View>: View {
     var spacing: CGFloat = Theme.gap

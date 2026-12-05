@@ -24,6 +24,8 @@ final class AppModel: ObservableObject {
     @Published var autoSwitchEnabled: Bool = UserDefaults.standard.object(forKey: "autoSwitchEnabled") as? Bool ?? true {
         didSet { UserDefaults.standard.set(autoSwitchEnabled, forKey: "autoSwitchEnabled") }
     }
+    /// What the mouse's sensor accepts; the G502 HERO's range until the mouse has been read.
+    @Published var dpiCapability: DPICapability = .g502Hero
     /// When an edit was last autosaved, for the dashboard's "Saved" indicator.
     @Published var lastSaved: Date?
 
@@ -137,10 +139,12 @@ final class AppModel: ObservableObject {
             do { mouse = try G502Driver.connect() } catch { mouse = nil; mouseError = error }
             do { keyboard = try EvoFoxRoninDriver.connect() } catch { keyboard = nil; keyboardError = error }
             let dpi = try? mouse?.currentDPI()
+            let capability = try? mouse?.dpiCapability()
             Task { @MainActor in
                 guard let self else { return }
                 self.mouse = mouse
                 self.keyboard = keyboard
+                if let capability { self.dpiCapability = capability }
                 self.setStatus(.mouse, name: mouse?.displayName ?? "Logitech G502", connected: mouse != nil,
                                detail: mouse != nil ? "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")"
                                    : Self.notConnectedDetail(mouseError))
@@ -231,7 +235,7 @@ final class AppModel: ObservableObject {
         let generation = keyboardGeneration
         let mouseChanged = targets.contains { $0.kind == .mouse }
 
-        func run(_ drivers: [DeviceDriver]) {
+        @Sendable nonisolated func run(_ drivers: [DeviceDriver]) {
             var problems: [String] = []
             for driver in drivers {
                 do { try driver.apply(profile) } catch { problems.append("\(driver.displayName): \(error)") }

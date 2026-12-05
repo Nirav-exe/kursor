@@ -118,3 +118,32 @@ public struct OnboardProfiles: Sendable {
         try channel.call(featureIndex: index, function: 0x1, params: [mode.rawValue])
     }
 }
+
+extension DPICapability {
+    /// Round values people actually use, up to 25 600.
+    static let commonDPIs = [100, 200, 400, 600, 800, 1000, 1200, 1600, 2000, 2400, 3200, 4000,
+                             4800, 6400, 8000, 10000, 12000, 16000, 20000, 25600]
+
+    /// A ready-made scale for this sensor: the common values it supports, its own minimum and
+    /// maximum, and in-between values wherever a gap is more than 2x (so a high maximum still
+    /// gets mid steps). Sorted, no duplicates, every value one the sensor accepts.
+    public var presets: [Int] {
+        var values = Set(Self.commonDPIs.filter { $0 >= minimum && $0 <= maximum }.map(clamp))
+        if case .list(let list) = self { values.formUnion(list) }
+        values.insert(minimum)
+        values.insert(maximum)
+        var sorted = values.sorted()
+        var i = 0
+        while i + 1 < sorted.count {
+            if sorted[i + 1] > sorted[i] * 2 {
+                let mid = clamp((sorted[i] + sorted[i + 1]) / 2)
+                if mid > sorted[i] && mid < sorted[i + 1] { sorted.insert(mid, at: i + 1); continue }
+            }
+            i += 1
+        }
+        return sorted
+    }
+
+    /// The G502 HERO's range, used before the mouse has been read.
+    public static let g502Hero = DPICapability.range(min: 100, max: 25600, step: 50)
+}
