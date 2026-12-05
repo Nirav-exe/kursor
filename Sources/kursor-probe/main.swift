@@ -45,7 +45,7 @@ func usage() -> Never {
       kursor-probe keyboard info | modes | off
       kursor-probe keyboard color <RRGGBB> [brightness 0-4]
       kursor-probe keyboard mode <name> [brightness 0-4] [speed 0-4]
-      kursor-probe keyboard caps | direct [RRGGBB | walk]   (live per-key colour, RAM only)
+      kursor-probe keyboard caps | direct [RRGGBB | walk | rows]   (live per-key colour, RAM only)
       kursor-probe sound [pulse | spectrum | ripple] [seconds]   (mouse lights follow the Mac's audio)
     """)
     exit(2)
@@ -200,15 +200,36 @@ func keyboard(_ args: [String]) {
             // Live colour test: one colour on every key, or "walk" lights one column at a time.
             let size = try driver.colorMapSize()
             let columns = size / EvisionProtocol.rowsPerColumn
+            /// Shows `colors` for `seconds`, re-sending so the keyboard stays in live mode.
+            func hold(_ colors: [KursorCore.RGBColor], _ seconds: Double) throws {
+                let end = Date().addingTimeInterval(seconds)
+                while Date() < end {
+                    try driver.showDirect(colors, mapSize: size)
+                    Thread.sleep(forTimeInterval: 0.15)
+                }
+            }
+            let off = KursorCore.RGBColor(red: 0, green: 0, blue: 0)
             if args.count >= 2, args[1] == "walk" {
                 for column in 0..<columns {
-                    var colors = [KursorCore.RGBColor](repeating: .init(red: 0, green: 0, blue: 0), count: size)
+                    var colors = [KursorCore.RGBColor](repeating: off, count: size)
                     for row in 0..<EvisionProtocol.keyRows {
                         colors[EvisionProtocol.ledIndex(column: column, row: row)] = .init(red: 0, green: 200, blue: 255)
                     }
-                    try driver.showDirect(colors, mapSize: size)
                     print("column \(column)")
-                    Thread.sleep(forTimeInterval: 1.0)
+                    try hold(colors, 1.5)
+                }
+            } else if args.count >= 2, args[1] == "rows" {
+                // Bottom row first, one row at a time, each in its own colour.
+                let palette: [KursorCore.RGBColor] = [.init(red: 255, green: 0, blue: 0), .init(red: 255, green: 140, blue: 0),
+                                                      .init(red: 255, green: 230, blue: 0), .init(red: 0, green: 220, blue: 0),
+                                                      .init(red: 0, green: 120, blue: 255), .init(red: 170, green: 0, blue: 255)]
+                for row in (0..<EvisionProtocol.keyRows).reversed() {
+                    var colors = [KursorCore.RGBColor](repeating: off, count: size)
+                    for column in 0..<columns {
+                        colors[EvisionProtocol.ledIndex(column: column, row: row)] = palette[row]
+                    }
+                    print("row \(row)")
+                    try hold(colors, 2)
                 }
             } else {
                 let color = args.count >= 2 ? KursorCore.RGBColor(hex: args[1]) ?? .red : .red
