@@ -7,10 +7,11 @@ cd "$(dirname "$0")/.."
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
 APP=dist/Kursor.app
 # Signing identity, in order of preference:
-#   1. SIGN_IDENTITY from the environment (e.g. a "Developer ID Application: ..." identity);
+#   1. SIGN_IDENTITY from the environment (release builds set it to the
+#      "Kursor Release Signing" certificate from the repository's secrets);
 #   2. "Kursor Local Signing" from the login keychain, if scripts/make-signing-cert.sh made it.
 #      A stable identity keeps macOS permissions (Input Monitoring) across rebuilds;
-#   3. "-", ad-hoc signing (no certificate). Used by GitHub Actions release builds.
+#   3. "-", ad-hoc signing (no certificate).
 LOCAL_IDENTITY="Kursor Local Signing"
 if [[ -z "${SIGN_IDENTITY:-}" && -z "${CI:-}" ]] \
     && security find-identity -p codesigning 2>/dev/null | grep -q "\"$LOCAL_IDENTITY\""; then

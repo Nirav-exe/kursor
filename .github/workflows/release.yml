@@ -4,6 +4,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:    # a dry run: builds and signs, publishes nothing
 
 permissions:
   contents: write       # create the GitHub release
@@ -17,13 +18,39 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test
         run: swift test
-      - name: Build, sign (ad-hoc) and zip
+      # Releases are signed with Kursor's own certificate (self-signed, kept only in the
+      # repository's secrets), so every release has the same identity and macOS keeps
+      # Kursor's Input Monitoring permission when you update. Without the secret, the
+      # build falls back to ad-hoc signing.
+      - name: Load the release signing certificate
+        env:
+          P12: ${{ secrets.RELEASE_SIGNING_P12 }}
+          P12_PASSWORD: ${{ secrets.RELEASE_SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$P12" ]; then echo "No signing secret; using ad-hoc signing."; exit 0; fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 16)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/identity.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/identity.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/identity.p12"
+          HASH=$(security find-certificate -c "Kursor Release Signing" -Z "$KEYCHAIN" | awk '/SHA-1/ {print $3}')
+          echo "SIGN_IDENTITY=$HASH" >> "$GITHUB_ENV"
+      - name: Build, sign and zip
         run: scripts/bundle.sh --zip
+      - name: Show the signing identity
+        run: codesign -d -r- dist/Kursor.app
       - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/')
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/Kursor-*.zip
       - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
