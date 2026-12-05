@@ -163,13 +163,13 @@ struct ProfileEditor: View {
         }
     }
 
-    private func colorBinding(_ color: RGBColor, set: @escaping (RGBColor) -> Void) -> Binding<Color> {
+    private func colorBinding(_ color: KursorCore.RGBColor, set: @escaping (KursorCore.RGBColor) -> Void) -> Binding<Color> {
         Binding {
             Color(.sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255)
         } set: { newValue in
             guard let c = NSColor(newValue).usingColorSpace(.sRGB) else { return }
             func byte(_ v: CGFloat) -> UInt8 { UInt8(clamping: Int((v * 255).rounded())) }
-            set(RGBColor(red: byte(c.redComponent), green: byte(c.greenComponent), blue: byte(c.blueComponent)))
+            set(KursorCore.RGBColor(red: byte(c.redComponent), green: byte(c.greenComponent), blue: byte(c.blueComponent)))
         }
     }
 }

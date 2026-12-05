@@ -102,7 +102,7 @@ final class AppModel: ObservableObject {
     }
 
     private func apply(_ profile: Profile) {
-        let drivers: [DeviceDriver] = [mouse, keyboard].compactMap { $0 }
+        let drivers: [DeviceDriver] = [mouse as DeviceDriver?, keyboard as DeviceDriver?].compactMap { $0 }
         guard !drivers.isEmpty else {
             lastMessage = "Switched to \(profile.name). No devices connected yet."
             return
