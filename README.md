@@ -10,9 +10,9 @@ Supports the **EvoFox Ronin TKL (wired)** keyboard and the **Logitech G502 (wire
 
 | | Keyboard (EvoFox Ronin TKL) | Mouse (Logitech G502) |
 | --- | --- | --- |
-| Lighting | Solid colour, 19 built-in effects incl. wave, brightness, speed **(protocol done, testing)** | Logo and strip colour *(planned)* |
+| Lighting | Solid colour, 19 built-in effects incl. wave, brightness, speed **(working)** | Logo and DPI strip: solid, breathing, colour cycle, match keyboard **(testing)** |
 | Live effects | Sound-reactive lighting from your Mac's audio *(planned)* | Match keyboard *(planned)* |
-| Performance | | DPI levels **(working)** |
+| Performance | | DPI 100 to 25600 **(working)** |
 | Controls | | Button mapping and macros *(planned)* |
 | Profiles | Coding, Gaming, Music and your own, switching both devices together from the menu bar |
 

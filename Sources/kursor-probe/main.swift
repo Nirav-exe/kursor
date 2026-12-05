@@ -9,6 +9,8 @@ import KursorCore
 //   kursor-probe g502 dpi             current DPI and supported range
 //   kursor-probe g502 dpi 1600        set DPI (switches the mouse to host mode)
 //   kursor-probe g502 onboard         give control back to the mouse's stored profiles
+//   kursor-probe g502 zones           list the mouse's light zones
+//   kursor-probe g502 light FF0000    set mouse lights (also: off, cycle, breathe RRGGBB)
 //   kursor-probe keyboard info        read the EvoFox keyboard's current lighting
 //   kursor-probe keyboard color FF0000  set one static colour
 //   kursor-probe keyboard mode wave   set a built-in effect (see `keyboard modes`)
@@ -36,6 +38,8 @@ func usage() -> Never {
       kursor-probe g502 info
       kursor-probe g502 dpi [value]
       kursor-probe g502 onboard
+      kursor-probe g502 zones
+      kursor-probe g502 light <RRGGBB | off | cycle | breathe RRGGBB>
       kursor-probe keyboard info | modes | off
       kursor-probe keyboard color <RRGGBB> [brightness 0-4]
       kursor-probe keyboard mode <name> [brightness 0-4] [speed 0-4]
@@ -108,6 +112,25 @@ func g502(_ args: [String]) {
             case .list(let values): print("Supported: \(values.map(String.init).joined(separator: ", "))")
             case .range(let min, let max, let step): print("Supported: \(min) to \(max) in steps of \(step)")
             }
+        case "zones":
+            for zone in try driver.lightingZones() {
+                print("  zone \(zone.index): \(zone.name) (location \(zone.location), \(zone.effectCount) effects)")
+            }
+        case "light":
+            guard args.count >= 2 else { usage() }
+            let effect: ColorLEDEffects.Effect
+            switch args[1].lowercased() {
+            case "off": effect = .off
+            case "cycle": effect = .cycle()
+            case "breathe":
+                guard args.count >= 3, let color = KursorCore.RGBColor(hex: args[2]) else { usage() }
+                effect = .breathing(color)
+            default:
+                guard let color = KursorCore.RGBColor(hex: args[1]) else { usage() }
+                effect = .fixed(color)
+            }
+            try driver.setLighting(effect)
+            print("Mouse lights set: \(effect)")
         case "onboard":
             try driver.releaseHostControl()
             print("The mouse is back on its stored (onboard) profile.")

@@ -47,11 +47,43 @@ public final class G502Driver: DeviceDriver, @unchecked Sendable {
         return value
     }
 
+    // MARK: Lighting (HID++ 0x8070, confirmed on the G502 HERO)
+
+    public func lightingZones() throws -> [ColorLEDEffects.Zone] {
+        try ColorLEDEffects(channel: channel).zones()
+    }
+
+    /// Sets the same effect on every light zone (logo and DPI strip).
+    public func setLighting(_ effect: ColorLEDEffects.Effect) throws {
+        let leds = try ColorLEDEffects(channel: channel)
+        try takeHostControl()
+        for zone in try leds.zones() {
+            try leds.set(effect, zone: zone.index)
+        }
+    }
+
+    /// Converts a profile's mouse lighting to a G502 effect.
+    /// "Match keyboard" follows the keyboard's colour, or a colour cycle for animated keyboard effects.
+    public static func effect(for mouse: MouseSettings, keyboard: KeyboardSettings) -> ColorLEDEffects.Effect {
+        let intensity = Int((min(max(keyboard.brightness, 0.05), 1) * 100).rounded())
+        switch mouse.lighting {
+        case .off: return .off
+        case .staticColor(let color): return .fixed(color)
+        case .breathing(let color): return .breathing(color)
+        case .colorCycle: return .cycle()
+        case .matchKeyboard:
+            switch keyboard.lighting {
+            case .off: return .off
+            case .staticColor(let color): return .fixed(color)
+            case .wave, .onboardEffect, .soundReactive: return .cycle(intensity: intensity)
+            }
+        }
+    }
+
     public func apply(_ profile: Profile) throws {
         let mouse = profile.mouse
-        guard mouse.dpiLevels.indices.contains(mouse.activeDPIIndex) else { return }
-        try setDPI(mouse.dpiLevels[mouse.activeDPIIndex])
-        // Lighting, buttons and macros follow once the probe confirms which RGB feature
-        // (0x8070 or 0x8071) this G502 has.
+        if let dpi = mouse.activeDPI { try setDPI(dpi) }
+        try setLighting(Self.effect(for: mouse, keyboard: profile.keyboard))
+        // Button mapping and macros come in a later milestone.
     }
 }

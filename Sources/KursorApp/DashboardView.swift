@@ -97,6 +97,22 @@ struct ProfileEditor: View {
                 Slider(value: $profile.keyboard.brightness, in: 0...1) { Text("Brightness") }
             }
 
+            Section("Mouse lighting") {
+                Picker("Mode", selection: mouseLightingChoice) {
+                    ForEach(MouseLightingChoice.allCases) { Text($0.rawValue).tag($0) }
+                }
+                switch profile.mouse.lighting {
+                case .staticColor(let color):
+                    ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .staticColor($0) },
+                                supportsOpacity: false)
+                case .breathing(let color):
+                    ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .breathing($0) },
+                                supportsOpacity: false)
+                default:
+                    EmptyView()
+                }
+            }
+
             Section("Mouse DPI") {
                 ForEach(profile.mouse.dpiLevels.indices, id: \.self) { index in
                     HStack {
@@ -143,6 +159,31 @@ struct ProfileEditor: View {
         }
         .formStyle(.grouped)
         .navigationTitle(profile.name)
+    }
+
+    private enum MouseLightingChoice: String, CaseIterable, Identifiable {
+        case match = "Match keyboard", off = "Off", solid = "Solid colour", breathing = "Breathing", cycle = "Colour cycle"
+        var id: String { rawValue }
+    }
+
+    private var mouseLightingChoice: Binding<MouseLightingChoice> {
+        Binding {
+            switch profile.mouse.lighting {
+            case .matchKeyboard: return .match
+            case .off: return .off
+            case .staticColor: return .solid
+            case .breathing: return .breathing
+            case .colorCycle: return .cycle
+            }
+        } set: { choice in
+            switch choice {
+            case .match: profile.mouse.lighting = .matchKeyboard
+            case .off: profile.mouse.lighting = .off
+            case .solid: profile.mouse.lighting = .staticColor(.white)
+            case .breathing: profile.mouse.lighting = .breathing(.cyan)
+            case .cycle: profile.mouse.lighting = .colorCycle
+            }
+        }
     }
 
     private var lightingChoice: Binding<LightingChoice> {
