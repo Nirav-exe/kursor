@@ -1,5 +1,6 @@
 import AppKit
 import KursorCore
+import IOKit.hid
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -575,22 +576,117 @@ struct DevicesView: View {
 }
 
 struct PrivacyView: View {
+    @State private var inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+
+    private struct Item: Identifiable {
+        let id = UUID()
+        let symbol: String
+        let tint: Color
+        let title: String
+        let when: String
+        let detail: String
+    }
+
+    private let items: [Item] = [
+        Item(symbol: "wifi.slash", tint: Theme.mint, title: "Internet", when: "Never",
+             detail: "Kursor has no network code: no analytics, no crash reports, no updates checking in."),
+        Item(symbol: "keyboard", tint: Theme.sky, title: "Keyboard and mouse", when: "Always",
+             detail: "Only their lighting and DPI settings. Kursor reads the replies to its own commands; your typing and clicks are thrown away before they are even copied."),
+        Item(symbol: "waveform", tint: Theme.butter, title: "Sound", when: "Music profiles only",
+             detail: "Listens to what your Mac plays only while a sound style is on, turns it into a few volume levels, and throws it away. Nothing is recorded."),
+        Item(symbol: "internaldrive", tint: Theme.pink, title: "Your data", when: "On this Mac",
+             detail: "Your profiles are one small file in Application Support. Lighting changes stay in the devices' temporary memory."),
+        Item(symbol: "hand.raised", tint: Color.gray, title: "Typing or clicking for you", when: "Never",
+             detail: "Kursor has no Accessibility access, so it cannot control your Mac."),
+    ]
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                CardHeader(title: "What Kursor can access", symbol: "lock.shield")
-                LabeledContent("Internet", value: "Never. Kursor makes no network connections.")
-                LabeledContent("Your keyboard and mouse", value: "Their lighting and settings channels only.")
-                LabeledContent("Input Monitoring", value: "Needed because each device's settings channel shares a USB interface with its typing or clicks. Kursor reads only the replies to its own commands; keystrokes are dropped, never stored or sent.")
-                LabeledContent("Audio", value: "Only while sound-reactive lighting is on. Never recorded.")
-                LabeledContent("Accessibility", value: "Only if you turn on macros or button remapping.")
-                LabeledContent("Your data", value: "Profiles are saved on this Mac in Application Support.")
+            GlassGroup {
+                VStack(alignment: .leading, spacing: Theme.gap) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        CardHeader(title: "What Kursor can access", symbol: "lock.shield")
+                        ForEach(items) { item in row(item) }
+                    }
+                    .glassCard()
+                    permissionsCard
+                }
+                .padding(Theme.pagePadding)
             }
-            .glassCard()
-            .padding(Theme.pagePadding)
         }
         .background(GlassBackdrop())
         .navigationTitle("Privacy")
+        .onAppear {
+            inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+        }
+    }
+
+    private func row(_ item: Item) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: item.symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color(hex: 0x12261F))
+                .frame(width: 32, height: 32)
+                .background(item.tint, in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(item.title).font(.system(.headline, design: .rounded))
+                    Spacer()
+                    Text(item.when)
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .glassSurface(in: Capsule())
+                }
+                Text(item.detail)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var permissionsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: "macOS permissions", symbol: "checkmark.shield")
+            permission(title: "Input Monitoring",
+                       why: "Needed to talk to the keyboard and mouse.",
+                       status: inputMonitoringOn ? "On" : "Off",
+                       ok: inputMonitoringOn,
+                       pane: "Privacy_ListenEvent")
+            permission(title: "Screen & System Audio Recording",
+                       why: "Needed only for Music profiles, so the lights can follow your music.",
+                       status: nil, ok: true,
+                       pane: "Privacy_ScreenCapture")
+            Text("After Kursor is rebuilt or updated, macOS may forget Input Monitoring: remove Kursor from the list, add it again, and switch it on.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .glassCard()
+    }
+
+    private func permission(title: String, why: String, status: String?, ok: Bool, pane: String) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(title).font(.system(.headline, design: .rounded))
+                    if let status {
+                        Label(status, systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(ok ? Theme.mint : Theme.butter)
+                    }
+                }
+                Text(why).font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Open Settings") {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
+                    NSWorkspace.shared.open(url)
+                }
+            }
+            .glassButton()
+            .buttonBorderShape(.capsule)
+        }
     }
 }
 
