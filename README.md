@@ -1,24 +1,31 @@
 # Kursor
 
-One native macOS menu bar app for your keyboard and mouse. Kursor replaces two
-separate vendor dashboards with a single, lightweight app and lets one profile
-switch both devices at once.
+One small Mac app for my keyboard and mouse.
 
-Supports the **EvoFox Ronin TKL (wired)** keyboard and the **Logitech G502 (wired)** mouse.
+## Why I made it
+
+I use an EvoFox Ronin TKL keyboard and a Logitech G502 HERO mouse on a Mac. Each one
+wants its own app: EvoFox's software only runs on Windows, and Logitech G HUB is a big
+app to keep running just for lighting and DPI. I wanted one lightweight, native Mac app
+that controls both, switches them together with one click (a Coding, Gaming or Music
+profile), and does things neither vendor app does on a Mac, like making both devices
+light up to whatever music is playing. So I built Kursor.
+
+It supports the **EvoFox Ronin TKL (wired)** keyboard and the **Logitech G502 HERO (wired)** mouse.
 
 ## Features
 
 | | Keyboard (EvoFox Ronin TKL) | Mouse (Logitech G502) |
 | --- | --- | --- |
-| Lighting | Solid colour, 19 built-in effects incl. wave, brightness, speed **(working)** | Logo and DPI strip: solid, breathing, colour cycle, match keyboard **(testing)** |
-| Live effects | Music visualiser from your Mac's audio: equaliser bars, pulse or ripples, per key, live **(testing)** | Follows your Mac's audio live when set to Match keyboard **(testing)** |
-| Performance | | DPI 100 to 25600 **(working)** |
-| Controls | | Button mapping and macros *(planned)* |
-| Profiles | Coding, Gaming, Music and your own, switching both devices together from the menu bar |
+| Lighting | Solid colour, 19 built-in effects incl. wave, brightness, speed **(working)** | Logo and DPI strip: solid, breathing, colour cycle, match keyboard **(working)** |
+| Music | Live visualiser from the Mac's audio: equaliser bars with falling notes, pulse or ripples **(working)** | Changes colour with the beat **(working)** |
+| Performance | | DPI 100 to 25,600, picked from a scroller of presets, with levels for the DPI button **(working)** |
+| Controls | | Button mapping and macros *(later)* |
+| Profiles | Coding, Gaming, Music and your own. One click switches both devices; a profile can also switch on by itself when a chosen app comes to the front. Edits save and apply as you make them. |
 
 ## Install
 
-**Option 1: download** the latest `Kursor-x.y.z-arm64.zip` from Releases, then follow
+**Option 1: download** the latest `Kursor-x.y.z-arm64.zip` from Releases (none published yet), then follow
 [Verify a download](SECURITY.md#verify-a-download) and the first-open steps there.
 
 **Option 2: build from source** (no warnings, needs Xcode 16 or later):
@@ -30,39 +37,41 @@ make test    # run unit tests
 make run     # build, sign and open Kursor.app
 ```
 
-Optional, if you rebuild often: `scripts/make-signing-cert.sh` adds a self-signed
-"Kursor Local Signing" certificate to your login keychain. `scripts/bundle.sh` then
-signs with it instead of ad-hoc, so macOS keeps Kursor's Input Monitoring permission
-across rebuilds. It is used only for builds on your Mac. Downloaded releases are all signed
-with the same release certificate, so updating keeps the permission.
-macOS may ask for your login password each time codesign uses the key; click
-"Always Allow" on that prompt to stop it. To remove the certificate:
-`security delete-identity -c "Kursor Local Signing"`.
+Requires macOS 15 or later on Apple silicon. The Liquid Glass look needs macOS 26;
+on macOS 15 the same screens use frosted glass.
 
-Requires macOS 15 or later on Apple silicon.
+Downloaded releases are all signed with the same certificate, so macOS keeps Kursor's
+Input Monitoring permission when you update. A build you make yourself gets a new
+signature each time, so after rebuilding you turn Input Monitoring on again
+(remove Kursor in System Settings > Privacy & Security > Input Monitoring, add the new
+`dist/Kursor.app`, switch it on). If you rebuild often, `scripts/make-signing-cert.sh`
+adds a local signing certificate that avoids this; macOS may then ask for your login
+password when signing.
 
 ## Where to find it
 
-Kursor lives in the menu bar (top right, a keyboard-shaped icon) and has no Dock icon.
-On a MacBook with a notch the icon can be hidden behind it when the menu bar is full.
-The dashboard window opens when Kursor starts, and again whenever you open Kursor.app
-while it is already running.
+- **Dashboard:** opens when Kursor starts. While it is open, Kursor shows in the Dock and
+  in Cmd-Tab like any app. Close the window and Kursor keeps running quietly.
+- **Menu bar:** Kursor's icon (top right) is the active profile's symbol, for example a
+  music note for Music. Click it to switch profiles or open the dashboard. On a MacBook
+  with a notch, the icon can hide behind the notch when the menu bar is full.
+- **Open it again:** opening Kursor.app while it is running brings the dashboard back.
 
 ## Privacy, in short
 
 No internet access, no analytics, nothing recorded. Kursor needs macOS Input Monitoring
-because both devices put their settings channel on the same USB interface as typing and
-clicking; it only reads the replies to its own commands and drops everything else.
-Audio access is asked only when sound-reactive lighting is turned on. Full details:
-[SECURITY.md](SECURITY.md).
+because both devices put their settings channel on the same USB connection as typing and
+clicking; it only reads the replies to its own commands and drops everything else,
+keystrokes included. It listens to the Mac's sound only while a Music-style profile is
+active, and never records it. Full details: [SECURITY.md](SECURITY.md).
 
 ## Architecture
 
 ```
 Interface   Menu bar  ·  Dashboard window  ·  App watcher (auto-switch)
-Core        Profile manager  →  Profile store (JSON)
-Engines     Lighting engine  ←  Sound analyser (Core Audio tap)   ·   Macro engine (event tap)
-Drivers     EvoFox driver  →  HID transport (IOHIDManager)  ←  G502 driver (HID++ 2.0)
+Core        Profiles  →  Profile store (JSON)
+Engines     Sound analyser (Core Audio tap)  →  Mouse colour  ·  Keyboard visualiser
+Drivers     EvoFox driver (Evision)  →  HID transport (IOKit)  ←  G502 driver (HID++ 2.0)
 ```
 
 - `Sources/KursorCore` device protocols, profiles and storage. No UI; unit-tested.
@@ -70,8 +79,10 @@ Drivers     EvoFox driver  →  HID transport (IOHIDManager)  ←  G502 driver (
 - `Sources/kursor-probe` command-line tool for discovering and testing devices.
 
 The keyboard uses an Evision controller; its protocol is documented in
-[docs/keyboard-protocol.md](docs/keyboard-protocol.md), ported from the MIT-licensed
-[evofox-ronin](https://github.com/sumitraj-saroj/evofox-ronin) project (see NOTICE).
+[docs/keyboard-protocol.md](docs/keyboard-protocol.md). The stored-effect commands are
+ported from the MIT-licensed [evofox-ronin](https://github.com/sumitraj-saroj/evofox-ronin)
+project (see NOTICE); the live per-key commands follow the protocol notes in
+[OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) and were confirmed on my keyboard.
 
 The G502 speaks Logitech's HID++ 2.0 protocol, implemented here from the public
 documentation in [libratbag](https://github.com/libratbag/libratbag) and
@@ -85,6 +96,7 @@ swift run kursor-probe g502 info       # HID++ version and feature list
 swift run kursor-probe g502 dpi        # current DPI and range
 swift run kursor-probe g502 dpi 1600   # set DPI
 swift run kursor-probe g502 onboard    # hand control back to the mouse's stored profile
+swift run kursor-probe g502 buttons 20 # show which buttons are pressed, for 20 s
 swift run kursor-probe keyboard info   # current keyboard lighting
 swift run kursor-probe keyboard color 00C8FF
 swift run kursor-probe keyboard mode wave

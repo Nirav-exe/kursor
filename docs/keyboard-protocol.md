@@ -43,8 +43,10 @@ A lighting change is one transaction: **begin → write chunk → commit**, abou
 
 ## Notes
 
-- Settings are written to the keyboard's own memory, so they persist after unplugging.
-  Kursor writes only on a real change, never once per audio frame, to avoid wearing that memory.
+- Stored settings (the block above) are written to the keyboard's own memory, so they persist
+  after unplugging. Kursor writes them only on a real change (profile switch or edit),
+  never per audio frame, to avoid wearing that memory. Live music colours use the RAM-only
+  commands below.
 - Sound-reactive lighting uses the live per-key commands instead (confirmed on the Ronin TKL,
   2026-12-05: capabilities report a 128-index colour map, a full frame takes about 11 ms):
   - `0x03` read capabilities, length 7: reply payload `AA 55 … ` with the map size at payload byte 5.

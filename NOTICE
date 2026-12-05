@@ -1,3 +1,8 @@
 Kursor includes a Swift port of the EvoFox Ronin lighting protocol from
 https://github.com/sumitraj-saroj/evofox-ronin
 Copyright (c) 2026 Sumiraj saroj, MIT License.
+
+The live per-key colour commands of the Evision keyboard controller (read capabilities 0x03,
+live colours 0x12, end live mode 0x13, LED index = column x 8 + row) follow the protocol notes
+in OpenRGB (https://gitlab.com/CalcProgrammer1/OpenRGB, EVisionV2KeyboardController). No
+OpenRGB code is included; the commands were reimplemented and confirmed on the hardware.

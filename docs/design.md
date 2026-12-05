@@ -28,8 +28,11 @@ nirav-blog (`static/css/main.css`), so both feel like one family.
   has something to bend.
 - Top: a glass pill per device with a green or grey dot and its status.
 - Cards: Keyboard (live colour swatch, mode, colour, brightness), Mouse lighting,
-  Mouse DPI (levels as glass chips; the selected chip is the active level and
-  the stepper below edits it), Auto-switch, and actions as glass buttons.
+  Mouse DPI (levels as glass chips; the selected chip is the active level, and a
+  sideways scroller of presets below sets it: the centred pill is mint-tinted glass,
+  the others clear glass over a colour band), Auto-switch, and actions as glass buttons.
+- In a sound style, the Keyboard card shows a live Bass / Mid / Treble meter and a dot
+  in the colour the mouse is showing.
 - Menu bar panel: profiles as glass pills, device status card, glass buttons.
 
 ## Logo
