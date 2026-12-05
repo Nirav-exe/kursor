@@ -1,6 +1,7 @@
 import AppKit
 import KursorCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum SidebarItem: Hashable {
     case profile(UUID)
@@ -293,14 +294,66 @@ struct ProfileEditor: View {
                     .accessibilityLabel("Remove \(bundleID)")
                 }
             }
-            Menu("Add an open app") {
-                ForEach(Self.openApps(excluding: profile.autoActivateBundleIDs), id: \.bundleID) { app in
-                    Button(app.name) { profile.autoActivateBundleIDs.append(app.bundleID) }
+            let suggestions = recommendedApps
+            if !suggestions.isEmpty {
+                Text("Recommended for \(profile.name.isEmpty ? "this profile" : profile.name)")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.top, 4)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(suggestions, id: \.self) { bundleID in
+                            Button { profile.autoActivateBundleIDs.append(bundleID) } label: {
+                                HStack(spacing: 4) {
+                                    AppLabel(bundleID: bundleID)
+                                    Image(systemName: "plus").font(.caption.weight(.bold))
+                                }
+                                .padding(.horizontal, 4)
+                            }
+                            .glassButton()
+                            .buttonBorderShape(.capsule)
+                            .help("Add to auto-switch")
+                        }
+                    }
+                    .padding(.vertical, 2)
                 }
             }
-            .fixedSize()
+            HStack {
+                Button("Choose an app…") { chooseApp() }
+                Menu("Add an open app") {
+                    ForEach(Self.openApps(excluding: profile.autoActivateBundleIDs), id: \.bundleID) { app in
+                        Button(app.name) { profile.autoActivateBundleIDs.append(app.bundleID) }
+                    }
+                }
+                .fixedSize()
+            }
+            .glassButton()
+            .buttonBorderShape(.capsule)
         }
         .glassCard()
+    }
+
+    /// Suggestions that fit this profile and are installed on this Mac (up to 6).
+    private var recommendedApps: [String] {
+        AppSuggestions.recommended(name: profile.name, symbol: profile.symbol, excluding: profile.autoActivateBundleIDs)
+            .filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+            .prefix(6).map { $0 }
+    }
+
+    /// Lets you pick any app from the Applications folder.
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose an app for \(profile.name)"
+        panel.prompt = "Add"
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        guard panel.runModal() == .OK else { return }
+        for url in panel.urls {
+            guard let id = Bundle(url: url)?.bundleIdentifier,
+                  !profile.autoActivateBundleIDs.contains(where: { $0.caseInsensitiveCompare(id) == .orderedSame })
+            else { continue }
+            profile.autoActivateBundleIDs.append(id)
+        }
     }
 
     private var actions: some View {
