@@ -70,6 +70,8 @@ struct DashboardView: View {
 struct ProfileEditor: View {
     @EnvironmentObject private var model: AppModel
     @State var profile: Profile
+    @State private var pendingSave: Task<Void, Never>?
+    @State private var confirmingDelete = false
 
     private enum LightingChoice: String, CaseIterable, Identifiable {
         case off = "Off", solid = "Solid colour", wave = "Wave", sound = "Sound reactive"
@@ -97,6 +99,22 @@ struct ProfileEditor: View {
         .background(GlassBackdrop())
         .tint(Theme.mint)
         .navigationTitle(profile.name)
+        // Autosave: every change is saved (and, for the active profile, sent to the devices)
+        // a moment after the last edit, so dragging a slider does not flood the hardware.
+        .onChange(of: profile) { _, edited in
+            pendingSave?.cancel()
+            pendingSave = Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                guard !Task.isCancelled else { return }
+                model.update(edited)
+                pendingSave = nil
+            }
+        }
+        .onDisappear {
+            guard let task = pendingSave, !task.isCancelled else { return }
+            task.cancel()
+            model.update(profile)
+        }
     }
 
     // MARK: Cards
@@ -108,6 +126,7 @@ struct ProfileEditor: View {
             Text("Editing \(profile.name). Your devices are using \(model.activeProfile?.name ?? "another profile").")
             Spacer()
             Button("Activate \(profile.name)") {
+                pendingSave?.cancel()
                 model.update(profile)
                 model.activate(profile)
             }
@@ -247,16 +266,18 @@ struct ProfileEditor: View {
 
     private var actions: some View {
         HStack {
-            Button("Delete Profile", role: .destructive) { model.delete(profile) }
+            Button("Delete Profile", role: .destructive) { confirmingDelete = true }
                 .glassButton()
+                .confirmationDialog("Delete \(profile.name)?", isPresented: $confirmingDelete) {
+                    Button("Delete", role: .destructive) {
+                        pendingSave?.cancel()
+                        model.delete(profile)
+                    }
+                } message: {
+                    Text("This profile and its settings will be removed.")
+                }
             Spacer()
-            Button("Save") { model.update(profile) }
-                .glassButton()
-            Button("Save and Activate") {
-                model.update(profile)
-                if profile.id != model.activeProfileID { model.activate(profile) }
-            }
-            .glassButton(prominent: true)
+            SavedIndicator(pending: pendingSave != nil, lastSaved: model.lastSaved)
         }
         .buttonBorderShape(.capsule)
         .controlSize(.large)
@@ -364,6 +385,23 @@ struct DeviceStrip: View {
     }
 }
 
+/// A quiet glass pill: "Saving…" while an edit waits, then "Saved".
+struct SavedIndicator: View {
+    let pending: Bool
+    let lastSaved: Date?
+
+    var body: some View {
+        Label(pending ? "Saving…" : "Saved", systemImage: pending ? "ellipsis.circle" : "checkmark.circle")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .glassSurface(in: Capsule())
+            .opacity(pending || lastSaved != nil ? 1 : 0.6)
+            .help("Changes save automatically")
+            .accessibilityLabel(pending ? "Saving changes" : "All changes saved")
+    }
+}
+
 /// A round preview of the light colour, with a little glow.
 struct LightSwatch: View {
     static let rainbow = AngularGradient(colors: [.red, .orange, .yellow, .green, .cyan, .blue, .purple, .red],
@@ -421,9 +459,10 @@ struct PrivacyView: View {
             VStack(alignment: .leading, spacing: 12) {
                 CardHeader(title: "What Kursor can access", symbol: "lock.shield")
                 LabeledContent("Internet", value: "Never. Kursor makes no network connections.")
-                LabeledContent("Your keyboard and mouse", value: "Only their lighting and settings interfaces.")
+                LabeledContent("Your keyboard and mouse", value: "Their lighting and settings channels only.")
+                LabeledContent("Input Monitoring", value: "Needed because each device's settings channel shares a USB interface with its typing or clicks. Kursor reads only the replies to its own commands; keystrokes are dropped, never stored or sent.")
                 LabeledContent("Audio", value: "Only while sound-reactive lighting is on. Never recorded.")
-                LabeledContent("Input Monitoring", value: "Only if you turn on macros or button remapping.")
+                LabeledContent("Accessibility", value: "Only if you turn on macros or button remapping.")
                 LabeledContent("Your data", value: "Profiles are saved on this Mac in Application Support.")
             }
             .glassCard()

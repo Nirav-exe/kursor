@@ -8,11 +8,16 @@ built from this code.
 
 | Access | When | Why |
 | --- | --- | --- |
-| Keyboard and mouse settings interfaces (USB HID, vendor-specific) | Always | To change lighting, DPI and buttons. Kursor never opens the interfaces that carry your typing. |
+| Keyboard and mouse settings channels (USB HID), which needs macOS **Input Monitoring** | Always | To change lighting, DPI and buttons. On both the EvoFox Ronin and the G502 the settings channel shares one USB interface with the typing/clicking collections, so macOS treats opening it as input monitoring. Kursor only looks for the device's replies to its own commands (`EvoFoxRoninDriver.receive`, `HIDPPChannel.receive`); every other report, keystrokes included, is dropped on arrival, never stored, logged or sent anywhere. |
 | Audio output (macOS "Audio Recording" permission) | Only while sound-reactive lighting is on | To make the keyboard lights follow your music. Audio is analysed in memory and thrown away. Nothing is recorded or saved. |
-| Input Monitoring and Accessibility | Only if you turn on macros or button remapping | To catch a mouse button press and play your macro. Not requested otherwise. |
+| Accessibility | Only if you turn on macros or button remapping | To catch a mouse button press and play your macro. Not requested otherwise. |
 | Files | Always | One file: `~/Library/Application Support/Kursor/profiles.json`. |
 | Network | Never | Kursor has no network code, no analytics, no crash reporter and no auto-updater. |
+
+macOS has no Info.plist text for the Input Monitoring prompt, so this page is the
+explanation. Ad-hoc signed builds get a new identity each time they are built, so after
+rebuilding Kursor yourself you may need to turn it on again in System Settings > Privacy &
+Security > Input Monitoring (see `scripts/make-signing-cert.sh` in the README to avoid that).
 
 ## How the app is protected
 

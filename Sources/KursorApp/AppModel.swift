@@ -20,12 +20,17 @@ final class AppModel: ObservableObject {
         DeviceStatus(id: .mouse, name: "Logitech G502", connected: false, detail: "Not found"),
     ]
     @Published var lastMessage: String?
+    /// When an edit was last autosaved, for the dashboard's "Saved" indicator.
+    @Published var lastSaved: Date?
 
     private let store = ProfileStore()
     private var mouse: G502Driver?
     private var keyboard: EvoFoxRoninDriver?
     private let hardware = DispatchQueue(label: "kursor.hardware")
     private var tracker = ConnectionTracker()
+    /// The keyboard writes its lighting to its own memory, so keep writes a second apart.
+    private var keyboardThrottle = WriteThrottle(minimumInterval: 1.0)
+    private var keyboardGeneration = 0
     private var watchTimer: Timer?
 
     init() {
@@ -54,11 +59,22 @@ final class AppModel: ObservableObject {
         apply(profile)
     }
 
+    /// Saves an edited profile. If it is the active one, sends only the parts that changed.
     func update(_ profile: Profile) {
         guard let index = profiles.firstIndex(where: { $0.id == profile.id }) else { return }
+        let old = profiles[index]
+        guard old != profile else { return }
         profiles[index] = profile
         save()
-        if profile.id == activeProfileID { apply(profile) }
+        lastSaved = Date()
+        guard profile.id == activeProfileID else { return }
+        var changed: Set<DeviceKind> = []
+        if old.keyboard != profile.keyboard { changed.insert(.keyboard) }
+        if old.mouse != profile.mouse
+            || (old.keyboard != profile.keyboard && profile.mouse.lighting == .matchKeyboard) {
+            changed.insert(.mouse)
+        }
+        if !changed.isEmpty { apply(profile, to: changed) }
     }
 
     func addProfile() {
@@ -176,16 +192,38 @@ final class AppModel: ObservableObject {
             lastMessage = "Switched to \(profile.name). No devices connected yet."
             return
         }
-        hardware.async { [weak self] in
+        // The keyboard waits for its next free slot; if a newer edit arrives meanwhile,
+        // only the newest one is written.
+        var keyboardDelay: TimeInterval = 0
+        if targets.contains(where: { $0.kind == .keyboard }) {
+            keyboardDelay = keyboardThrottle.reserve(now: Date())
+            keyboardGeneration += 1
+        }
+        let generation = keyboardGeneration
+        let mouseChanged = targets.contains { $0.kind == .mouse }
+
+        func run(_ drivers: [DeviceDriver]) {
             var problems: [String] = []
-            for driver in targets {
+            for driver in drivers {
                 do { try driver.apply(profile) } catch { problems.append("\(driver.displayName): \(error)") }
             }
             Task { @MainActor in
-                self?.lastMessage = problems.isEmpty
+                self.lastMessage = problems.isEmpty
                     ? "Switched to \(profile.name)."
                     : problems.joined(separator: "\n")
-                self?.refreshDevices()
+                if mouseChanged { self.refreshDevices() }   // updates the DPI shown
+            }
+        }
+
+        let mice = targets.filter { $0.kind != .keyboard }
+        let keyboards = targets.filter { $0.kind == .keyboard }
+        if !mice.isEmpty { hardware.async { run(mice) } }
+        if !keyboards.isEmpty {
+            hardware.asyncAfter(deadline: .now() + keyboardDelay) { [weak self] in
+                Task { @MainActor in
+                    guard let self, generation == self.keyboardGeneration else { return }
+                    self.hardware.async { run(keyboards) }
+                }
             }
         }
     }

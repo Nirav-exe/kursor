@@ -33,8 +33,9 @@ public final class EvoFoxRoninDriver: DeviceDriver, @unchecked Sendable {
         try device.open()
     }
 
-    /// Finds the keyboard's vendor (lighting) interface. Never opens the typing interface,
-    /// so no Input Monitoring permission is needed.
+    /// Finds the keyboard's vendor (lighting) interface. Its lighting collection (page 0xFF1C)
+    /// shares one IOHIDDevice with the typing collections (docs/probe-keyboard.txt), so opening
+    /// it needs macOS Input Monitoring. `receive` keeps only lighting acknowledgements.
     public static func findDevice() -> HIDDevice? {
         let ids = KnownDevices.evofoxRonin
         return HIDEnumerator.devices(vendorID: ids.vendorID, productID: ids.productID)

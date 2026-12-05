@@ -49,8 +49,11 @@ while it is already running.
 
 ## Privacy, in short
 
-No internet access, no analytics, nothing recorded. Permissions are asked only when the
-feature that needs them is turned on. Full details: [SECURITY.md](SECURITY.md).
+No internet access, no analytics, nothing recorded. Kursor needs macOS Input Monitoring
+because both devices put their settings channel on the same USB interface as typing and
+clicking; it only reads the replies to its own commands and drops everything else.
+Audio access is asked only when sound-reactive lighting is turned on. Full details:
+[SECURITY.md](SECURITY.md).
 
 ## Architecture
 
