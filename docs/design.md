@@ -31,3 +31,22 @@ nirav-blog (`static/css/main.css`), so both feel like one family.
   Mouse DPI (levels as glass chips; the selected chip is the active level and
   the stepper below edits it), Auto-switch, and actions as glass buttons.
 - Menu bar panel: profiles as glass pills, device status card, glass buttons.
+
+## Logo
+
+The mark is a **K monogram** whose leg is a cursor pointer clicking into the
+crotch of the K: a bold stem and arm in one piece, and a mint pointer (straight
+lower edge, one wing, tail cut flat on the baseline) standing in for the leg.
+It is built from paths in `scripts/make-icon.swift` (no fonts), so it renders
+the same on every Mac.
+
+- App icon: 824 px rounded square (radius 185) centred in 1024, forest green
+  `#12261F` with mint (top-left) and sky (bottom-right) glows. The K is light
+  Liquid Glass: translucent cream, a fine specular rim bright at the top-left,
+  a soft sky-tinted refraction along the lower-right inner edge, and a soft
+  shadow cast only outside the glyph. The pointer is mint glass.
+- Below 64 px the K is near-solid cream, the pointer solid mint and joined to
+  the K, with no rim or refraction, so it stays a clear K at 16 and 32 px.
+- Menu bar: `Resources/MenuBarIcon.png` / `MenuBarIcon@2x.png` (18 pt), the
+  joined monogram in black on transparent, for use as a template image.
+- Regenerate everything with `swift scripts/make-icon.swift` from the repo root.
