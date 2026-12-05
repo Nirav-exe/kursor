@@ -62,11 +62,16 @@ public final class HIDPPChannel: @unchecked Sendable {
         try device.open()
     }
 
+    /// Messages the device sends on its own (software ID 0), such as button-spy events.
+    /// Called on the device's HID queue.
+    public var onNotification: ((HIDPPMessage) -> Void)?
+
     private func receive(_ bytes: [UInt8]) {
         guard let message = HIDPPMessage.decode(bytes) else { return }
         stateLock.lock()
         guard let waiting = pending, message.answers(waiting.request) else {
             stateLock.unlock()
+            if message.softwareID == 0 { onNotification?(message) }
             return
         }
         waiting.reply = message

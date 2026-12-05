@@ -50,3 +50,13 @@ $ swift run kursor-probe g502 dpi
 Current DPI: 6400
 Supported: 100 to 25600 in steps of 50
 
+
+## Button spy (HID++ 0x8110), probed 2026-12-05
+
+- fn 0 getCount -> 0x0B (11 buttons). fn 3 getRemapping -> 01 02 … 0B (identity).
+- fn 1 starts the spy; events arrive as notifications (software ID 0) on the spy's
+  feature index, fn 0, params [mask hi, mask lo]: bit n set = button n+1 held.
+  Seen on the G502 HERO: buttons 1, 2, 4, 5, 6, 7, 8, 9, 11 (and chords, e.g. 5+11).
+- fn 2 stops the spy. fn 4 setRemapping (16 bytes) is untested; the idea is to map a
+  button to 0 so Kursor can run its own action instead. Paused at the user's request.
+- Try it: swift run kursor-probe g502 buttons 20 [quiet]

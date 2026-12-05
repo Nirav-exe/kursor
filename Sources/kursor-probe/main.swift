@@ -40,6 +40,7 @@ func usage() -> Never {
       kursor-probe g502 dpi [value]
       kursor-probe g502 onboard
       kursor-probe g502 zones
+      kursor-probe g502 buttons [seconds] [quiet]
       kursor-probe g502 raw <feature hex> <function hex> [param bytes hex...]
       kursor-probe g502 light <RRGGBB | off | cycle | breathe RRGGBB>
       kursor-probe keyboard info | modes | off
@@ -126,6 +127,40 @@ func g502(_ args: [String]) {
             }
             let reply = try driver.channel.call(featureIndex: featureIndex, function: function, params: params)
             print("Reply: " + reply.map { hex(Int($0), width: 2) }.joined(separator: " "))
+        case "buttons":
+            // Button spy (HID++ 0x8110): prints which buttons are held, for N seconds.
+            // "buttons N quiet" also remaps buttons 3 and up to 0 while listening, to test that
+            // spied buttons can be silenced (restored to 1...n afterwards).
+            guard let spy = try driver.channel.featureIndex(of: 0x8110) else { fail("no button spy") }
+            let seconds = args.count >= 2 ? Double(args[1]) ?? 15 : 15
+            let quiet = args.count >= 3 && args[2] == "quiet"
+            let count = Int(try driver.channel.call(featureIndex: spy, function: 0x0).first ?? 0)
+            print("\(count) buttons. Remapping now: " + (try driver.channel.call(featureIndex: spy, function: 0x3))
+                .prefix(count).map { hex(Int($0), width: 2) }.joined(separator: " "))
+            driver.channel.onNotification = { message in
+                guard message.featureIndex == spy else { return }
+                let p = message.params
+                let mask = p.count >= 2 ? Int(p[0]) << 8 | Int(p[1]) : 0
+                let held = (0..<16).filter { mask & (1 << $0) != 0 }.map { "\($0 + 1)" }
+                print("event fn \(message.function): " + p.prefix(4).map { hex(Int($0), width: 2) }.joined(separator: " ")
+                      + "  held: " + (held.isEmpty ? "none" : held.joined(separator: ",")))
+            }
+            try driver.takeHostControl()
+            if quiet {
+                // Left and right click keep working; the rest are silenced.
+                try driver.channel.call(featureIndex: spy, function: 0x4, params: [1, 2] + [UInt8](repeating: 0, count: 14))
+                print("Buttons 3 and up remapped to 0 (should do nothing on the Mac).")
+            }
+            try driver.channel.call(featureIndex: spy, function: 0x1)
+            print("Spying for \(Int(seconds)) s. Press each button.")
+            Thread.sleep(forTimeInterval: seconds)
+            try driver.channel.call(featureIndex: spy, function: 0x2)
+            if quiet {
+                try driver.channel.call(featureIndex: spy, function: 0x4,
+                                        params: (1...16).map { UInt8($0 <= count ? $0 : 0) })
+                print("Buttons restored.")
+            }
+            print("Spy stopped.")
         case "zones":
             for zone in try driver.lightingZones() {
                 print("  zone \(zone.index): \(zone.name) (location \(zone.location), \(zone.effectCount) effects)")
