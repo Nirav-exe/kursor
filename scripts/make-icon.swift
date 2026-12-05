@@ -151,15 +151,17 @@ func drawIcon(size: CGFloat) -> NSBitmapImageRep {
         .draw(in: rim.outline(width: 6 * s), angle: -45)
     NSGraphicsContext.restoreGraphicsState()
 
-    drawGlassK(k, s: s)
+    drawGlassK(k, s: s, size: size)
 
     NSGraphicsContext.restoreGraphicsState()
     return rep
 }
 
 /// The K as a piece of navy Liquid Glass lying on the tile.
-func drawGlassK(_ k: NSBezierPath, s: CGFloat) {
+func drawGlassK(_ k: NSBezierPath, s: CGFloat, size: CGFloat) {
     let kcg = k.cgPath
+    let ctx = NSGraphicsContext.current!.cgContext
+    let canvas = CGRect(x: 0, y: 0, width: size, height: size)
 
     // A soft shadow under the letter, cast from an off-canvas copy so it never shows through.
     NSGraphicsContext.saveGraphicsState()
@@ -174,6 +176,27 @@ func drawGlassK(_ k: NSBezierPath, s: CGFloat) {
     NSColor.black.setFill()
     offCanvas.fill()
     NSGraphicsContext.restoreGraphicsState()
+
+    // RGB underglow: rainbow light spilling out from under the glass onto the tile, like the
+    // light under a backlit keycap; strongest just below the letter's lower edges.
+    let glowMask = grayMask(size: size) {
+        let sh = NSShadow()
+        sh.shadowColor = .white
+        sh.shadowBlurRadius = 28 * s
+        sh.shadowOffset = NSSize(width: -4096 * s, height: -16 * s)
+        sh.set()
+        // A slightly fattened K, painted twice, so the light is bright at the edge then fades.
+        let far = NSBezierPath(cgPath: kcg.union(kcg.copy(strokingWithWidth: 16 * s, lineCap: .round,
+                                                                lineJoin: .round, miterLimit: 10)))
+        far.transform(using: AffineTransform(translationByX: 4096 * s, byY: 0))
+        NSColor.white.setFill()
+        far.fill()
+        far.fill()
+    }
+    ctx.saveGState()
+    ctx.clip(to: canvas, mask: glowMask)
+    rainbow(alpha: 0.82).draw(in: k.bounds.insetBy(dx: -50 * s, dy: -50 * s), angle: -20)
+    ctx.restoreGState()
 
     // Body: still clearly navy, lightening toward the top like a lens.
     NSGradient(colors: [hex(0x3C4C8C), hex(0x252E5A), hex(navy), hex(0x141930)],
@@ -202,10 +225,50 @@ func drawGlassK(_ k: NSBezierPath, s: CGFloat) {
                atLocations: [0, 0.55, 1], colorSpace: .sRGB)!
         .draw(in: highlight, angle: -90)
 
+    // The underglow faintly refracted: a thin prismatic band along the lower inner edge.
+    let prismMask = grayMask(size: size) {
+        k.addClip()
+        let sh = NSShadow()
+        sh.shadowColor = .white
+        sh.shadowBlurRadius = 8 * s
+        sh.shadowOffset = NSSize(width: 0, height: 11 * s)
+        sh.set()
+        let ring = NSBezierPath(rect: canvas.insetBy(dx: -200, dy: -200))
+        ring.append(k.reversed)
+        ring.windingRule = .evenOdd
+        NSColor.black.setFill()
+        ring.fill()
+    }
+    ctx.saveGState()
+    k.addClip()
+    ctx.clip(to: canvas, mask: prismMask)
+    rainbow(alpha: 0.75).draw(in: k.bounds, angle: -20)
+    ctx.restoreGState()
+
     // Crisp light rim along the top and left edges.
     innerShadow(k, color: hex(0xFFFFFF, 0.95), blur: 2.5 * s, offset: NSSize(width: 4 * s, height: -4 * s))
     // A whisper of rim on the lower edges too, as glass catches light all round.
     innerShadow(k, color: hex(0xFFFFFF, 0.22), blur: 2 * s, offset: NSSize(width: -3 * s, height: 3 * s))
+}
+
+/// Red to violet, saturated but blended, for the RGB underglow.
+func rainbow(alpha: CGFloat) -> NSGradient {
+    NSGradient(colors: [0xFF3B3B, 0xFF9500, 0xFFD60A, 0x34C759, 0x32D4F5, 0x2F6BFF, 0xAF52DE].map { hex($0, alpha) },
+               atLocations: [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1], colorSpace: .sRGB)!
+}
+
+/// A grayscale mask (white paints) drawn with AppKit at the icon's size.
+func grayMask(size: CGFloat, _ draw: () -> Void) -> CGImage {
+    let px = Int(size)
+    let cg = CGContext(data: nil, width: px, height: px, bitsPerComponent: 8, bytesPerRow: 0,
+                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!
+    cg.setFillColor(gray: 0, alpha: 1)
+    cg.fill(CGRect(x: 0, y: 0, width: px, height: px))
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: cg, flipped: false)
+    draw()
+    NSGraphicsContext.restoreGraphicsState()
+    return cg.makeImage()!
 }
 
 // MARK: - Menu bar template
