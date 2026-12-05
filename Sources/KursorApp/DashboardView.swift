@@ -133,10 +133,33 @@ struct ProfileEditor: View {
         VStack(alignment: .leading, spacing: 10) {
             CardHeader(title: "Profile", symbol: profile.symbol)
             TextField("Name", text: $profile.name)
-            TextField("Menu bar symbol (SF Symbol name)", text: $profile.symbol)
+                .textFieldStyle(.roundedBorder)
+            Text("Icon, shown in the menu bar while this profile is on")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                ForEach(iconChoices, id: \.self) { symbol in
+                    let selected = symbol == profile.symbol
+                    Button { profile.symbol = symbol } label: {
+                        Image(systemName: symbol).frame(width: 22, height: 22)
+                    }
+                    .glassButton(prominent: selected)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel(symbol.replacingOccurrences(of: ".", with: " "))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
         }
-        .textFieldStyle(.roundedBorder)
         .glassCard()
+    }
+
+    private static let icons = [
+        "chevron.left.forwardslash.chevron.right", "gamecontroller", "music.note", "headphones",
+        "keyboard", "computermouse", "paintbrush", "film", "book", "briefcase", "moon", "flame",
+    ]
+
+    /// The built-in icons, plus the profile's own if it uses another one.
+    private var iconChoices: [String] {
+        Self.icons.contains(profile.symbol) ? Self.icons : [profile.symbol] + Self.icons
     }
 
     private var keyboardCard: some View {
