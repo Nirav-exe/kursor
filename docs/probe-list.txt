@@ -1,0 +1,25 @@
+Building for debugging...
+[Planning deferred tasks]
+Build complete! (0.25 secs)
+Found 17 HID interfaces.
+
+VID  PID  UsagePg Usage In  Out Feat Transport  Manufacturer / Product
+0000 0000 0x0001 0x0002 175 1   4097 FIFO       Apple / Apple Internal Keyboard / Trackpad
+0000 0000 0x0001 0x0006 65  2   4097 FIFO       Apple / Apple Internal Keyboard / Trackpad
+0000 0000 0x000C 0x0001 1   0   0    Audio      Apple / Headset
+0000 0000 0xFF00 0x0003 108 1   4097 FIFO       Apple / Apple Internal Keyboard / Trackpad
+0000 0000 0xFF00 0x0004 122 0   0    SPU        Apple / als
+0000 0000 0xFF00 0x000B 5   1   4097 FIFO       Apple / Apple Internal Keyboard / Trackpad
+0000 0000 0xFF00 0x000D 16  64  4097 FIFO       Apple / Apple Internal Keyboard / Trackpad
+0000 0000 0xFF00 0x0048 200 1   144  SPMI       APPL / BTM
+0000 0000 0xFF00 0x005F 5   1   4097 FIFO       Apple / Apple Internal Keyboard / Trackpad
+0000 0000 0xFF00 0x00FF 1   0   0    SPU        Apple / wakehint
+0000 0000 0xFF0C 0x0001 5   0   0    SPU        Apple / cma
+0000 0000 0xFF0C 0x0005 108 0   0    SPU        Apple / devmotion6
+05AC 0000 0xFF00 0x000F 1   1   9    USB        Unknown / Keyboard Backlight
+05AC 8104 0x0020 0x008A 8   2   1    SPU        Apple / las
+05AC 8104 0xFF00 0x0003 22  0   0    SPU        Apple / accel
+05AC 8104 0xFF00 0x0005 14  0   0    SPU        Apple / als-temp
+05AC 8104 0xFF00 0x0009 22  0   0    SPU        Apple / gyro
+
+Tip: usage page 0xFF00 or higher is vendor-specific; that is where lighting commands usually go.
