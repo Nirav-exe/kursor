@@ -15,16 +15,21 @@ built from this code.
 | Network | Never | Kursor has no network code, no analytics, no crash reporter and no auto-updater. |
 
 macOS has no Info.plist text for the Input Monitoring prompt, so this page is the
-explanation. Ad-hoc signed builds get a new identity each time they are built, so after
-rebuilding Kursor yourself you may need to turn it on again in System Settings > Privacy &
-Security > Input Monitoring (see `scripts/make-signing-cert.sh` in the README to avoid that).
+explanation. Releases are all signed with the same certificate, so macOS keeps the
+permission when you update. Builds you make yourself are signed ad-hoc and get a new
+identity each time, so after rebuilding you may need to turn it on again in System Settings >
+Privacy & Security > Input Monitoring (see `scripts/make-signing-cert.sh` in the README to avoid that).
 
 ## How the app is protected
 
 - **Hardened runtime** is on. The only extra entitlement is `com.apple.security.device.audio-input`
   (see `Resources/Kursor.entitlements`).
-- **Code signature**: release builds are signed (ad-hoc), so macOS refuses to run the app if
-  any file inside it is changed after the build.
+- **Code signature**: release builds are signed with Kursor's own self-signed certificate
+  ("Kursor Release Signing", SHA-1 `75:6A:52:A1:2F:DF:C7:DE:98:C2:1C:25:81:BE:18:E4:59:A8:30:11`),
+  kept only in the repository's GitHub Actions secrets. macOS refuses to run the app if any
+  file inside it is changed after the build, and keeps your permissions across updates
+  because every release has the same identity. It is not an Apple Developer ID, so the
+  first-open warning below still applies.
 - **Public builds**: every release is built by GitHub Actions from a tagged commit
   (`.github/workflows/release.yml`). The build log is public.
 - **Checksums and provenance**: each release ships a SHA-256 checksum and a signed
@@ -42,6 +47,8 @@ gh attestation verify Kursor-0.1.0-arm64.zip --repo Nirav-exe/kursor
 # 3. After unzipping, check the signature and entitlements
 codesign --verify --strict --verbose=2 Kursor.app
 codesign -d --entitlements - Kursor.app
+# The certificate's SHA-1 must match the one above
+codesign -d --extract-certificates=/tmp/kursor-cert Kursor.app && openssl x509 -inform der -in /tmp/kursor-cert0 -noout -fingerprint -sha1
 ```
 
 ## Why macOS shows a warning the first time
