@@ -146,4 +146,13 @@ extension DPICapability {
 
     /// The G502 HERO's range, used before the mouse has been read.
     public static let g502Hero = DPICapability.range(min: 100, max: 25600, step: 50)
+
+    /// The DPI for a newly added level: the next preset above the last level, or, at the top,
+    /// the highest preset not already used, so a new level never copies an existing one.
+    public func newLevel(after levels: [Int]) -> Int {
+        let options = presets
+        guard let last = levels.last else { return options.first { $0 >= 800 } ?? options.first ?? 800 }
+        if let above = options.first(where: { $0 > last && !levels.contains($0) }) { return above }
+        return options.last { !levels.contains($0) } ?? last
+    }
 }

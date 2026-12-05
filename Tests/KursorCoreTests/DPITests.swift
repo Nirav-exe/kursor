@@ -61,4 +61,16 @@ final class DPIPresetTests: XCTestCase {
         let capability = DPICapability.list([400, 800, 1600, 3200])
         XCTAssertTrue(capability.presets.allSatisfy { [400, 800, 1600, 3200].contains($0) })
     }
+
+    func testNewLevelIsNextPresetAboveTheLast() {
+        XCTAssertEqual(DPICapability.g502Hero.newLevel(after: [800, 1600, 4000]), 4800)
+    }
+
+    func testNewLevelAtTheTopPicksAnUnusedPreset() {
+        XCTAssertEqual(DPICapability.g502Hero.newLevel(after: [800, 25600]), 20000)
+    }
+
+    func testNewLevelForEmptyListStartsAt800() {
+        XCTAssertEqual(DPICapability.g502Hero.newLevel(after: []), 800)
+    }
 }

@@ -233,7 +233,10 @@ struct ProfileEditor: View {
                             value: $profile.mouse.dpiLevels[profile.mouse.activeDPIIndex])
             }
             HStack {
-                Button("Add level") { profile.mouse.dpiLevels.append(profile.mouse.dpiLevels.last ?? 800) }
+                Button("Add level") {
+                    profile.mouse.dpiLevels.append(model.dpiCapability.newLevel(after: profile.mouse.dpiLevels))
+                    profile.mouse.activeDPIIndex = profile.mouse.dpiLevels.count - 1
+                }
                 Button("Remove last") {
                     guard profile.mouse.dpiLevels.count > 1 else { return }
                     profile.mouse.dpiLevels.removeLast()
