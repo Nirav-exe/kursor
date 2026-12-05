@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B9BFF"/>
+      <stop offset="1" stop-color="#2B4FE6"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E9EEFF"/>
+    </linearGradient>
+    <!-- Chunky cursor arrow, tip at the origin, pointing up-left -->
+    <path id="arrow" d="M0 0 L0 520 L128 404 L214 596 L312 552 L226 362 L392 350 Z"/>
+    <clipPath id="arrowClip"><use href="#arrow" transform="translate(338 226)"/></clipPath>
+  </defs>
+
+  <rect x="100" y="112" width="824" height="824" rx="185" fill="#0B1240" opacity="0.10"/>
+  <rect x="100" y="106" width="824" height="824" rx="185" fill="#0B1240" opacity="0.12"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)"/>
+  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="4"/>
+
+  <use href="#arrow" transform="translate(356 250)" fill="#0E1A8A" opacity="0.35" stroke="#0E1A8A" stroke-width="34" stroke-linejoin="round" stroke-opacity="0.35"/>
+  <g>
+    <use href="#arrow" transform="translate(338 226)" fill="url(#body)"/>
+    <!-- RGB bands across the tail, like lit keycap stripes -->
+    <g clip-path="url(#arrowClip)">
+      <g transform="translate(338 226) rotate(-24 0 0)">
+        <rect x="-200" y="468" width="800" height="40" fill="#FF6B4A"/>
+        <rect x="-200" y="532" width="800" height="40" fill="#FFC23D"/>
+        <rect x="-200" y="596" width="800" height="40" fill="#35D49A"/>
+      </g>
+    </g>
+    <use href="#arrow" transform="translate(338 226)" fill="none" stroke="#151A3D" stroke-width="34" stroke-linejoin="round"/>
+    <!-- glossy highlight on the arrow's upper body -->
+    <path d="M372 300 L372 470 L420 428 Z" fill="#fff" opacity="0.95"/>
+  </g>
+</svg>

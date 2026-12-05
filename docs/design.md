@@ -34,27 +34,14 @@ nirav-blog (`static/css/main.css`), so both feel like one family.
 
 ## Logo
 
-The mark is a **K monogram**, a sibling of the "N" favicon in nirav-blog
-(`static/favicon.svg`): a butter `#F3D36B` rounded tile with a thick navy
-`#1C2340` rim and a bold, flat, geometric navy K. It is drawn in the favicon's
-64-unit grid: the tile is the full 64 units (radius 16), the rim 4 units, and
-the K fills the N's box (x 18–46, y 17–47) with an 8-unit stem, diagonals about
-10 units wide and flat horizontal cuts. Everything is built from straight path
-segments in `scripts/make-icon.swift` (no fonts), so it renders the same on
-every Mac.
+`Resources/icon/AppIcon.svg` is the source; `swift scripts/make-icon.swift` renders it
+into `Resources/AppIcon.icns` and `docs/screenshots/app-icon.png`.
 
-- App icon: the tile is 824 px centred in 1024 with a soft drop shadow, plus a
-  Liquid Glass finish: a slight top-to-bottom gradient on the butter face and
-  navy rim, a bright sheen across the top fading out in a gentle curve, a fine
-  specular rim just inside the navy border (brightest top-left), a soft warm
-  inner shadow at the bottom.
-- The K is its own piece of navy Liquid Glass lying on the tile: still clearly
-  navy, lightening toward the top like a lens, with a soft inner glow, a
-  specular band across its upper part inset to follow the letter's shape, a
-  crisp light rim along the top and left edges, a darker refraction edge along
-  the bottom and right, and a soft warm shadow beneath it.
-- At 16 and 32 px the tile and K are flat (no glass details), snapped to whole pixels
-  with at least a 1 px rim, so it stays crisp.
-- Menu bar: `Resources/MenuBarIcon.png` / `MenuBarIcon@2x.png` (18 pt), the same
-  K in black on transparent, for use as a template image.
-- Regenerate everything with `swift scripts/make-icon.swift` from the repo root.
+- A chunky white cursor arrow with a thick navy (#151A3D) outline, pointing up-left, on a
+  bright blue tile (#5B9BFF to #2B4FE6) with a soft top sheen and a thin light rim.
+- Three keycap-style stripes across the arrow's tail in coral, amber and mint: the
+  keyboard's RGB lighting, on the mouse's pointer.
+- A flat offset shadow and one gloss highlight on the arrow; no fine detail, so the same
+  drawing stays crisp from 16 px to 1024 px.
+- Style reference: bold, single-object App Store icons (one chunky illustrated object,
+  thick outline, saturated gradient tile).
