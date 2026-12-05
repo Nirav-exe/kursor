@@ -6,8 +6,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
 APP=dist/Kursor.app
-# "-" means ad-hoc signing (no Apple Developer account). Set SIGN_IDENTITY to a
-# "Developer ID Application: ..." identity later to sign for notarization instead.
+# Signing identity, in order of preference:
+#   1. SIGN_IDENTITY from the environment (e.g. a "Developer ID Application: ..." identity);
+#   2. "Kursor Local Signing" from the login keychain, if scripts/make-signing-cert.sh made it.
+#      A stable identity keeps macOS permissions (Input Monitoring) across rebuilds;
+#   3. "-", ad-hoc signing (no certificate). Used by GitHub Actions release builds.
+LOCAL_IDENTITY="Kursor Local Signing"
+if [[ -z "${SIGN_IDENTITY:-}" && -z "${CI:-}" ]] \
+    && security find-identity -p codesigning 2>/dev/null | grep -q "\"$LOCAL_IDENTITY\""; then
+    SIGN_IDENTITY="$LOCAL_IDENTITY"
+fi
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 
 echo "==> Building Kursor $VERSION (release, Apple silicon)"

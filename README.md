@@ -30,6 +30,11 @@ make test    # run unit tests
 make run     # build, sign and open Kursor.app
 ```
 
+Optional, if you rebuild often: `scripts/make-signing-cert.sh` adds a self-signed
+"Kursor Local Signing" certificate to your login keychain. `scripts/bundle.sh` then
+signs with it instead of ad-hoc, so macOS keeps Kursor's Input Monitoring permission
+across rebuilds. It is used only for builds on your Mac; release builds stay ad-hoc.
+
 Requires macOS 15 or later on Apple silicon.
 
 ## Where to find it
