@@ -1,7 +1,6 @@
 Building for debugging...
-[Planning deferred tasks]
-Build complete! (0.25 secs)
-Found 17 HID interfaces.
+Build complete! (0.13 secs)
+Found 21 HID interfaces.
 
 VID  PID  UsagePg Usage In  Out Feat Transport  Manufacturer / Product
 0000 0000 0x0001 0x0002 175 1   4097 FIFO       Apple / Apple Internal Keyboard / Trackpad
@@ -16,10 +15,14 @@ VID  PID  UsagePg Usage In  Out Feat Transport  Manufacturer / Product
 0000 0000 0xFF00 0x00FF 1   0   0    SPU        Apple / wakehint
 0000 0000 0xFF0C 0x0001 5   0   0    SPU        Apple / cma
 0000 0000 0xFF0C 0x0005 108 0   0    SPU        Apple / devmotion6
+046D C08B 0x0001 0x0002 8   0   0    USB        Logitech / G502 HERO Gaming Mouse
+046D C08B 0x0001 0x0006 20  20  1    USB        Logitech / G502 HERO Gaming Mouse
 05AC 0000 0xFF00 0x000F 1   1   9    USB        Unknown / Keyboard Backlight
 05AC 8104 0x0020 0x008A 8   2   1    SPU        Apple / las
 05AC 8104 0xFF00 0x0003 22  0   0    SPU        Apple / accel
 05AC 8104 0xFF00 0x0005 14  0   0    SPU        Apple / als-temp
 05AC 8104 0xFF00 0x0009 22  0   0    SPU        Apple / gyro
+320F 5055 0x0001 0x0006 64  64  1    USB        Evision / RGB Keyboard
+320F 5055 0x0001 0x0006 8   1   64   USB        Evision / RGB Keyboard
 
 Tip: usage page 0xFF00 or higher is vendor-specific; that is where lighting commands usually go.

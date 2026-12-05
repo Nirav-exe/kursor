@@ -1,0 +1,52 @@
+# G502 probe, 2026-12-05 17:11 IST. Mouse on a USB-C hub.
+# Note: the first two attempts, seconds after plug-in, failed with:
+#   error: could not open the G502: Could not open the device (IOReturn 0xe00002e2).
+# A retry a minute later worked with no changes; output below is from the retry.
+
+$ swift run kursor-probe g502 info
+Model: G502 HERO
+HID++ version: 4.2
+Device name: G502 HERO Gaming Mouse
+
+Features:
+  [00] 0x0000  Root
+  [01] 0x0001  Feature set
+  [02] 0x8070  Colour LED effects
+  [03] 0x0003  Device info
+  [04] 0x0005  Device name
+  [05] 0x1300  unknown
+  [06] 0x18A1  unknown
+  [07] 0x1E00  unknown
+  [08] 0x1E22  unknown
+  [09] 0x1EB0  unknown
+  [0A] 0x2201  Adjustable DPI
+  [0B] 0x8060  Report rate
+  [0C] 0x8100  Onboard profiles
+  [0D] 0x8110  Mouse button spy
+  [0E] 0x00C2  unknown
+  [0F] 0x1801  unknown
+  [10] 0x1802  unknown
+  [11] 0x1806  unknown
+  [12] 0x18B1  unknown
+
+$ swift run kursor-probe g502 dpi
+Current DPI: 6400
+Supported: 100 to 25600 in steps of 50
+
+## DPI test
+$ swift run kursor-probe g502 dpi 800
+DPI set to 800.
+Current DPI: 800
+Supported: 100 to 25600 in steps of 50
+
+$ swift run kursor-probe g502 dpi
+Current DPI: 800
+Supported: 100 to 25600 in steps of 50
+
+$ swift run kursor-probe g502 onboard
+The mouse is back on its stored (onboard) profile.
+
+$ swift run kursor-probe g502 dpi
+Current DPI: 6400
+Supported: 100 to 25600 in steps of 50
+
