@@ -34,19 +34,23 @@ nirav-blog (`static/css/main.css`), so both feel like one family.
 
 ## Logo
 
-The mark is a **K monogram** whose leg is a cursor pointer clicking into the
-crotch of the K: a bold stem and arm in one piece, and a mint pointer (straight
-lower edge, one wing, tail cut flat on the baseline) standing in for the leg.
-It is built from paths in `scripts/make-icon.swift` (no fonts), so it renders
-the same on every Mac.
+The mark is a **K monogram**, a sibling of the "N" favicon in nirav-blog
+(`static/favicon.svg`): a butter `#F3D36B` rounded tile with a thick navy
+`#1C2340` rim and a bold, flat, geometric navy K. It is drawn in the favicon's
+64-unit grid: the tile is the full 64 units (radius 16), the rim 4 units, and
+the K fills the N's box (x 18–46, y 17–47) with an 8-unit stem, diagonals about
+10 units wide and flat horizontal cuts. Everything is built from straight path
+segments in `scripts/make-icon.swift` (no fonts), so it renders the same on
+every Mac.
 
-- App icon: 824 px rounded square (radius 185) centred in 1024, forest green
-  `#12261F` with mint (top-left) and sky (bottom-right) glows. The K is light
-  Liquid Glass: translucent cream, a fine specular rim bright at the top-left,
-  a soft sky-tinted refraction along the lower-right inner edge, and a soft
-  shadow cast only outside the glyph. The pointer is mint glass.
-- Below 64 px the K is near-solid cream, the pointer solid mint and joined to
-  the K, with no rim or refraction, so it stays a clear K at 16 and 32 px.
-- Menu bar: `Resources/MenuBarIcon.png` / `MenuBarIcon@2x.png` (18 pt), the
-  joined monogram in black on transparent, for use as a template image.
+- App icon: the tile is 824 px centred in 1024 with a soft drop shadow, plus a
+  Liquid Glass finish: a slight top-to-bottom gradient on the butter face and
+  navy rim, a bright sheen across the top fading out in a gentle curve, a fine
+  specular rim just inside the navy border (brightest top-left), a soft warm
+  inner shadow at the bottom, and a faint light on the K's top edges as if it
+  sits under the glass.
+- At 16 and 32 px the tile is flat (no glass details), snapped to whole pixels
+  with at least a 1 px rim, so it stays crisp.
+- Menu bar: `Resources/MenuBarIcon.png` / `MenuBarIcon@2x.png` (18 pt), the same
+  K in black on transparent, for use as a template image.
 - Regenerate everything with `swift scripts/make-icon.swift` from the repo root.

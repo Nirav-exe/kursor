@@ -3,9 +3,10 @@
 // (Resources/MenuBarIcon.png and MenuBarIcon@2x.png).
 // Usage: swift scripts/make-icon.swift   (run from the repository root)
 //
-// Style follows docs/design.md ("Logo"): forest-green rounded square (#12261F) with soft
-// mint and sky glows, and a glassy K whose leg is a cursor arrow clicking the K.
-// The K is built from paths, not a font, so it renders the same on every Mac.
+// Style follows docs/design.md ("Logo"): a sibling of the nirav-blog "N" favicon, a butter
+// (#F3D36B) rounded tile with a thick navy (#1C2340) rim and a bold, flat, geometric navy K,
+// finished with Liquid Glass (top sheen, specular inner rim, soft inner shadow).
+// The K is built from straight path segments, not a font, so it renders the same on every Mac.
 import AppKit
 
 func hex(_ v: UInt32, _ a: CGFloat = 1) -> NSColor {
@@ -13,64 +14,28 @@ func hex(_ v: UInt32, _ a: CGFloat = 1) -> NSColor {
             blue: CGFloat(v & 0xFF) / 255, alpha: a)
 }
 
-// MARK: - The monogram, on a 1024 grid (y up)
+let butter: UInt32 = 0xF3D36B, navy: UInt32 = 0x1C2340
 
-/// A straight band of the given width from `a` to `b`, as a closed polygon.
-func band(_ a: CGPoint, _ b: CGPoint, width: CGFloat) -> CGPath {
-    let dx = b.x - a.x, dy = b.y - a.y, len = hypot(dx, dy)
-    let nx = -dy / len * width / 2, ny = dx / len * width / 2
-    let p = CGMutablePath()
-    p.addLines(between: [CGPoint(x: a.x + nx, y: a.y + ny), CGPoint(x: b.x + nx, y: b.y + ny),
-                         CGPoint(x: b.x - nx, y: b.y - ny), CGPoint(x: a.x - nx, y: a.y - ny)])
-    p.closeSubpath()
-    return p
-}
+// MARK: - Geometry, in the favicon's 64-unit grid (y down, like the SVG)
 
-/// A classic pointer, laid along `dir` (unit vector from the tip to the tail): a straight edge
-/// on the lower-left that doubles as the K's leg, and one wing and the tail on the upper-right.
-func cursorArrow(tip: CGPoint, dir: CGPoint, wingAt: CGFloat, wing: CGFloat, notchAt: CGFloat,
-                 tail: CGFloat, length: CGFloat) -> CGPath {
-    let n = CGPoint(x: -dir.y, y: dir.x)     // points to the upper-right side of the leg
-    func at(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
-        CGPoint(x: tip.x + dir.x * along + n.x * across, y: tip.y + dir.y * along + n.y * across)
+/// The favicon's N for reference: `M18 47V17h9l11 17V17h8v30h-9L26 30v17z`.
+/// The K uses the same box (x 18...46, y 17...47), an 8-unit stem, diagonals about 10 units
+/// wide measured across, and flat horizontal cuts at the top and bottom.
+let kPoints: [CGPoint] = [
+    (18, 17), (26, 17), (26, 29.5), (36, 17), (46, 17), (34.6, 31.2),
+    (46.5, 47), (36.4, 47), (26, 32.8), (26, 47), (18, 47),
+].map { CGPoint(x: $0.0, y: $0.1) }
+
+/// The K as a path in a target rect: `unit` is the size of one favicon unit, `origin` is where
+/// favicon (0, 0) lands, with y flipped for AppKit.
+func kPath(origin: CGPoint, unit: CGFloat, height: CGFloat) -> NSBezierPath {
+    let p = NSBezierPath()
+    for (i, q) in kPoints.enumerated() {
+        let pt = NSPoint(x: origin.x + q.x * unit, y: origin.y + (64 - q.y) * unit)
+        i == 0 ? p.move(to: pt) : p.line(to: pt)
     }
-    let p = CGMutablePath()
-    p.addLines(between: [at(0, 0), at(wingAt, wing), at(notchAt, tail * 0.62), at(length, tail * 0.62),
-                         at(length, -tail * 0.38)])
-    p.closeSubpath()
+    p.close()
     return p
-}
-
-struct Monogram {
-    var k: CGPath        // stem and arm, one piece
-    var cursor: CGPath   // the leg, drawn as a cursor arrow
-    var all: CGPath { k.union(cursor) }
-}
-
-/// The K. `joined` closes the gap between the cursor and the K (used at tiny sizes and in
-/// the menu bar, where a hairline gap would only blur).
-func monogram(joined: Bool = false) -> Monogram {
-    let bottom: CGFloat = 268, top: CGFloat = 756
-    let box = CGPath(rect: CGRect(x: 0, y: bottom, width: 1024, height: top - bottom), transform: nil)
-    let stem = CGPath(roundedRect: CGRect(x: 290, y: bottom, width: 128, height: top - bottom),
-                      cornerWidth: 18, cornerHeight: 18, transform: nil)
-    let arm = band(CGPoint(x: 360, y: 470), CGPoint(x: 760, y: 820), width: 124).intersection(box)
-    let k = stem.union(arm)
-
-    let dirRaw = CGPoint(x: 0.62, y: -0.78), dl = hypot(dirRaw.x, dirRaw.y)
-    let dir = CGPoint(x: dirRaw.x / dl, y: dirRaw.y / dl)
-    let tip = joined ? CGPoint(x: 444, y: 520) : CGPoint(x: 478, y: 484)
-    let cursor = cursorArrow(tip: tip, dir: dir, wingAt: 220, wing: 158, notchAt: 172, tail: 140, length: 600)
-        .intersection(box)
-    return Monogram(k: k, cursor: cursor)
-}
-
-/// Moves the monogram so its bounding box is centred on (cx, cy) of the 1024 grid, scaled by `scale`.
-func placed(_ path: CGPath, bounds: CGRect, cx: CGFloat, cy: CGFloat, scale: CGFloat) -> CGPath {
-    var t = CGAffineTransform(translationX: cx, y: cy)
-        .scaledBy(x: scale, y: scale)
-        .translatedBy(x: -bounds.midX, y: -bounds.midY)
-    return path.copy(using: &t)!
 }
 
 // MARK: - App icon
@@ -81,101 +46,113 @@ func newRep(_ px: Int) -> NSBitmapImageRep {
                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
 }
 
+/// Paints a soft glow of `color` inside `path`, cast from the region just outside it, offset by
+/// `offset` (so light or shade hugs the edge opposite the offset).
+func innerShadow(_ path: NSBezierPath, color: NSColor, blur: CGFloat, offset: NSSize) {
+    NSGraphicsContext.saveGraphicsState()
+    path.addClip()
+    let sh = NSShadow()
+    sh.shadowColor = color
+    sh.shadowBlurRadius = blur
+    sh.shadowOffset = offset
+    sh.set()
+    let ring = NSBezierPath(rect: path.bounds.insetBy(dx: -4 * blur - 200, dy: -4 * blur - 200))
+    ring.append(path.reversed)
+    ring.windingRule = .evenOdd
+    NSColor.black.setFill()
+    ring.fill()
+    NSGraphicsContext.restoreGraphicsState()
+}
+
 func drawIcon(size: CGFloat) -> NSBitmapImageRep {
     let rep = newRep(Int(size))
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let s = size / 1024            // design on a 1024 grid
-    let small = size < 64          // 16 and 32 px: fewer, bolder details
+    let s = size / 1024             // design on a 1024 grid
+    let small = size < 64           // 16 and 32 px: flat, no fine glass details
+    // One favicon unit: the 64-unit favicon maps onto the 824 px tile. At 16 and 32 px the tile
+    // snaps to whole pixels and the rim to at least 1 px, so the edges stay crisp.
+    var tileOrigin = 100 * s, tileSize = 824 * s
+    if small { tileOrigin = (tileOrigin - 0.4).rounded(); tileSize = size - 2 * tileOrigin }
+    let unit = tileSize / 64
+    let origin = CGPoint(x: tileOrigin, y: tileOrigin)
+    let border = small ? max(1, (4 * unit).rounded()) : 4 * unit
 
-    // Base: macOS icon grid, 824 px rounded square centred in 1024.
-    let base = NSRect(x: 100 * s, y: 100 * s, width: 824 * s, height: 824 * s)
-    let basePath = NSBezierPath(roundedRect: base, xRadius: 185 * s, yRadius: 185 * s)
+    // Tile: the favicon's 60-unit square with a 4-unit stroke, so the outside is the full
+    // 64 units (radius 16 units) and the butter face is inset 4 units (radius 12).
+    let outer = NSRect(x: origin.x, y: origin.y, width: tileSize, height: tileSize)
+    let outerPath = NSBezierPath(roundedRect: outer, xRadius: 16 * unit, yRadius: 16 * unit)
+    let face = outer.insetBy(dx: border, dy: border)
+    let faceRadius = 16 * unit - border
+    let facePath = NSBezierPath(roundedRect: face, xRadius: faceRadius, yRadius: faceRadius)
+    let k = kPath(origin: origin, unit: unit, height: size)
+
+    // Soft drop shadow under the tile.
     NSGraphicsContext.saveGraphicsState()
     let shadow = NSShadow()
     shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
     shadow.shadowBlurRadius = 24 * s
     shadow.shadowOffset = NSSize(width: 0, height: -10 * s)
     shadow.set()
-    hex(0x12261F).setFill()
-    basePath.fill()
-    NSGraphicsContext.restoreGraphicsState()
-
-    NSGraphicsContext.saveGraphicsState()
-    basePath.addClip()
-    NSGradient(colors: [hex(0x9FD9B8, 0.55), hex(0x9FD9B8, 0)])!
-        .draw(fromCenter: NSPoint(x: 260 * s, y: 820 * s), radius: 0,
-              toCenter: NSPoint(x: 260 * s, y: 820 * s), radius: 560 * s, options: [])
-    NSGradient(colors: [hex(0x8EC5EC, 0.45), hex(0x8EC5EC, 0)])!
-        .draw(fromCenter: NSPoint(x: 820 * s, y: 180 * s), radius: 0,
-              toCenter: NSPoint(x: 820 * s, y: 180 * s), radius: 520 * s, options: [])
-    NSGraphicsContext.restoreGraphicsState()
-    hex(0xFFFFFF, 0.18).setStroke()      // rim light on the base
-    basePath.lineWidth = max(1, 4 * s)
-    basePath.stroke()
-
-    // The monogram, centred optically on the base.
-    let m = monogram(joined: small)
-    let b = m.all.boundingBoxOfPath
-    let glyphScale: CGFloat = small ? 1.12 : 1.0
-    func place(_ p: CGPath) -> NSBezierPath {
-        var t = CGAffineTransform(scaleX: s, y: s)
-        return NSBezierPath(cgPath: placed(p, bounds: b, cx: 512, cy: 512, scale: glyphScale).copy(using: &t)!)
-    }
-    let kPath = place(m.k), cursorPath = place(m.cursor), allPath = place(m.all)
-
-    // Soft drop shadow, cast from an off-canvas copy so none of it shows through the glass.
-    NSGraphicsContext.saveGraphicsState()
-    let away = 4 * size
-    let glyphShadow = NSShadow()
-    glyphShadow.shadowColor = NSColor.black.withAlphaComponent(small ? 0.35 : 0.42)
-    glyphShadow.shadowBlurRadius = 30 * s
-    glyphShadow.shadowOffset = NSSize(width: -away, height: -16 * s)
-    glyphShadow.set()
-    let offCanvas = allPath.copy() as! NSBezierPath
-    offCanvas.transform(using: AffineTransform(translationByX: away, byY: 0))
-    NSColor.black.setFill()
-    offCanvas.fill()
+    hex(navy).setFill()
+    outerPath.fill()
     NSGraphicsContext.restoreGraphicsState()
 
     if small {
-        // Tiny sizes: near-solid cream K and mint cursor, no glow or rim, so it reads as a K.
-        hex(0xF1ECDA, 0.97).setFill()
-        kPath.fill()
-        hex(0x9FD9B8).setFill()
-        cursorPath.fill()
-    } else {
-        // Glass K: translucent cream, a little clearer towards the bottom so the glows show through.
-        NSGradient(colors: [hex(0xFBF8EE, 0.95), hex(0xEEF3E8, 0.84), hex(0xDAEFE4, 0.76)],
-                   atLocations: [0, 0.55, 1], colorSpace: .sRGB)!
-            .draw(in: kPath, angle: -60)
-        // Mint glass cursor.
-        NSGradient(colors: [hex(0xC8F0D9, 0.96), hex(0x9FD9B8, 0.92), hex(0x84C8A4, 0.90)],
-                   atLocations: [0, 0.5, 1], colorSpace: .sRGB)!
-            .draw(in: cursorPath, angle: -45)
-
-        for path in [kPath, cursorPath] {
-            NSGraphicsContext.saveGraphicsState()
-            path.addClip()
-            // Refraction: a soft sky-tinted light caught along the lower-right inside edge.
-            NSGraphicsContext.saveGraphicsState()
-            let inner = NSShadow()
-            inner.shadowColor = hex(0xE9F6FF, 0.55)
-            inner.shadowBlurRadius = 22 * s
-            inner.shadowOffset = NSSize(width: -10 * s, height: 10 * s)
-            inner.set()
-            let ring = NSBezierPath(rect: path.bounds.insetBy(dx: -200 * s, dy: -200 * s))
-            ring.append(path.reversed)
-            hex(0x12261F).setFill()
-            ring.fill()
-            NSGraphicsContext.restoreGraphicsState()
-            // Fine specular rim: bright at the top-left, fading round the sides.
-            NSGradient(colors: [hex(0xFFFFFF, 0.95), hex(0xFFFFFF, 0.12), hex(0xFFFFFF, 0.40)],
-                       atLocations: [0, 0.55, 1], colorSpace: .sRGB)!
-                .draw(in: path.outline(width: 9 * s), angle: -45)
-            NSGraphicsContext.restoreGraphicsState()
-        }
+        hex(butter).setFill()
+        facePath.fill()
+        hex(navy).setFill()
+        k.fill()
+        NSGraphicsContext.restoreGraphicsState()
+        return rep
     }
+
+    // Navy rim: a touch lighter at the top, like a glass bezel catching light.
+    NSGradient(colors: [hex(0x2C3866), hex(navy), hex(0x151A32)],
+               atLocations: [0, 0.5, 1], colorSpace: .sRGB)!
+        .draw(in: outerPath, angle: -90)
+    hex(0xFFFFFF, 0.22).setStroke()          // hairline on the outside edge
+    outerPath.lineWidth = 3 * s
+    outerPath.stroke()
+
+    // Butter face with slight depth: lighter at the top, warmer at the bottom.
+    NSGradient(colors: [hex(0xF8E08A), hex(butter), hex(0xE8C252)],
+               atLocations: [0, 0.5, 1], colorSpace: .sRGB)!
+        .draw(in: facePath, angle: -90)
+
+    // The K sits under the glass: deep navy, a faint lift at the top, light caught on its top edges.
+    NSGradient(colors: [hex(0x26305A), hex(navy)])!.draw(in: k, angle: -90)
+    innerShadow(k, color: hex(0xFFFFFF, 0.30), blur: 10 * s, offset: NSSize(width: 0, height: -7 * s))
+
+    // Soft inner shadow along the bottom of the face, under the glass.
+    innerShadow(facePath, color: hex(0x7A5A10, 0.45), blur: 40 * s, offset: NSSize(width: 0, height: 22 * s))
+
+    // Glass sheen: a bright band across the top, ending in a gentle curve.
+    NSGraphicsContext.saveGraphicsState()
+    facePath.addClip()
+    let sheen = NSBezierPath()
+    let top = face.maxY, l = face.minX, r = face.maxX
+    sheen.move(to: NSPoint(x: l, y: top))
+    sheen.line(to: NSPoint(x: l, y: top - 300 * s))
+    sheen.curve(to: NSPoint(x: r, y: top - 230 * s),
+                controlPoint1: NSPoint(x: l + 240 * s, y: top - 220 * s),
+                controlPoint2: NSPoint(x: r - 260 * s, y: top - 170 * s))
+    sheen.line(to: NSPoint(x: r, y: top))
+    sheen.close()
+    NSGradient(colors: [hex(0xFFFFFF, 0.50), hex(0xFFFFFF, 0.15), hex(0xFFFFFF, 0.0)],
+               atLocations: [0, 0.55, 1], colorSpace: .sRGB)!
+        .draw(in: sheen, angle: -90)
+    NSGraphicsContext.restoreGraphicsState()
+
+    // Fine specular rim just inside the navy border: brightest at the top-left.
+    NSGraphicsContext.saveGraphicsState()
+    facePath.addClip()
+    let rim = NSBezierPath(roundedRect: face.insetBy(dx: 5 * s, dy: 5 * s),
+                           xRadius: faceRadius - 5 * s, yRadius: faceRadius - 5 * s)
+    NSGradient(colors: [hex(0xFFFFFF, 0.95), hex(0xFFFFFF, 0.25), hex(0xFFFFFF, 0.05), hex(0xFFFFFF, 0.35)],
+               atLocations: [0, 0.35, 0.7, 1], colorSpace: .sRGB)!
+        .draw(in: rim.outline(width: 6 * s), angle: -45)
+    NSGraphicsContext.restoreGraphicsState()
 
     NSGraphicsContext.restoreGraphicsState()
     return rep
@@ -183,20 +160,18 @@ func drawIcon(size: CGFloat) -> NSBitmapImageRep {
 
 // MARK: - Menu bar template
 
-/// Black monogram on transparent, for an NSImage marked as a template (18 x 18 pt).
+/// Black K on transparent, for an NSImage marked as a template (18 x 18 pt).
 func drawMenuBarIcon(pixels: Int) -> NSBitmapImageRep {
     let rep = newRep(pixels)
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let size = CGFloat(pixels)
-    let all = monogram(joined: true).all
-    let b = all.boundingBoxOfPath
-    let fit = size * 0.9 / max(b.width, b.height)          // ~1 pt of air at 18 pt
-    var t = CGAffineTransform(translationX: size / 2, y: size / 2)
-        .scaledBy(x: fit, y: fit)
-        .translatedBy(x: -b.midX, y: -b.midY)
+    let unit = size * 0.88 / 30                     // the K is 30 units tall: ~1 pt of air at 18 pt
+    let kWidth: CGFloat = 46.5 - 18
+    let origin = CGPoint(x: (size - kWidth * unit) / 2 - 18 * unit,
+                         y: (size - 30 * unit) / 2 - 17 * unit)
     NSColor.black.setFill()
-    NSBezierPath(cgPath: all.copy(using: &t)!).fill()
+    kPath(origin: origin, unit: unit, height: size).fill()
     NSGraphicsContext.restoreGraphicsState()
     return rep
 }
