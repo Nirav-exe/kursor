@@ -81,6 +81,7 @@ struct ProfileEditor: View {
             GlassGroup {
                 VStack(alignment: .leading, spacing: Theme.gap) {
                     DeviceStrip()
+                    if profile.id != model.activeProfileID { activateBanner }
                     profileCard
                     HStack(alignment: .top, spacing: Theme.gap) {
                         keyboardCard
@@ -99,6 +100,23 @@ struct ProfileEditor: View {
     }
 
     // MARK: Cards
+
+    /// Opening a profile in the sidebar only edits it; this says so and switches devices on request.
+    private var activateBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "info.circle")
+            Text("Editing \(profile.name). Your devices are using \(model.activeProfile?.name ?? "another profile").")
+            Spacer()
+            Button("Activate \(profile.name)") {
+                model.update(profile)
+                model.activate(profile)
+            }
+            .glassButton(prominent: true)
+            .buttonBorderShape(.capsule)
+        }
+        .padding(.horizontal, Theme.cardPadding).padding(.vertical, 10)
+        .glassSurface(in: Capsule(), tint: Theme.butter.opacity(0.25))
+    }
 
     private var profileCard: some View {
         VStack(alignment: .leading, spacing: 10) {
