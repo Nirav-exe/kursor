@@ -9,6 +9,10 @@ import KursorCore
 //   kursor-probe g502 dpi             current DPI and supported range
 //   kursor-probe g502 dpi 1600        set DPI (switches the mouse to host mode)
 //   kursor-probe g502 onboard         give control back to the mouse's stored profiles
+//   kursor-probe keyboard info        read the EvoFox keyboard's current lighting
+//   kursor-probe keyboard color FF0000  set one static colour
+//   kursor-probe keyboard mode wave   set a built-in effect (see `keyboard modes`)
+//   kursor-probe keyboard off         lights off
 
 func hex(_ value: Int, width: Int = 4) -> String {
     let s = String(value, radix: 16, uppercase: true)
@@ -32,6 +36,9 @@ func usage() -> Never {
       kursor-probe g502 info
       kursor-probe g502 dpi [value]
       kursor-probe g502 onboard
+      kursor-probe keyboard info | modes | off
+      kursor-probe keyboard color <RRGGBB> [brightness 0-4]
+      kursor-probe keyboard mode <name> [brightness 0-4] [speed 0-4]
     """)
     exit(2)
 }
@@ -112,6 +119,53 @@ func g502(_ args: [String]) {
     }
 }
 
+func keyboard(_ args: [String]) {
+    if args.first == "modes" {
+        for mode in EvisionProtocol.Mode.allCases {
+            print("  \(String(describing: mode).padding(toLength: 12, withPad: " ", startingAt: 0)) \(mode.displayName)")
+        }
+        return
+    }
+    let driver: EvoFoxRoninDriver
+    do {
+        guard let found = try EvoFoxRoninDriver.connect() else {
+            fail("no EvoFox Ronin (320F:5055) lighting interface found. Run `kursor-probe list` and check its IDs.")
+        }
+        driver = found
+    } catch {
+        fail("could not open the keyboard: \(error)")
+    }
+    func level(_ index: Int, _ fallback: Int) -> Int {
+        args.count > index ? (Int(args[index]) ?? fallback) : fallback
+    }
+    do {
+        switch args.first {
+        case "info":
+            guard let lighting = try driver.readLighting() else { fail("could not read the lighting block") }
+            print("Mode: \(lighting.mode.displayName)")
+            print("Brightness: \(lighting.brightness)/4, speed: \(lighting.speed)/4")
+            print("Colour: \(lighting.color?.hex ?? "rainbow")")
+        case "color":
+            guard args.count >= 2, let color = KursorCore.RGBColor(hex: args[1]) else { usage() }
+            try driver.setStaticColor(color, brightness: level(2, 4))
+            print("Keyboard set to \(color.hex).")
+        case "mode":
+            guard args.count >= 2,
+                  let mode = EvisionProtocol.Mode.allCases.first(where: { String(describing: $0).lowercased() == args[1].lowercased() })
+            else { usage() }
+            try driver.setLighting(.init(mode: mode, brightness: level(2, 4), speed: level(3, 2)))
+            print("Keyboard effect set to \(mode.displayName).")
+        case "off":
+            try driver.setLighting(.init(mode: .off, brightness: 0))
+            print("Keyboard lights off.")
+        default:
+            usage()
+        }
+    } catch {
+        fail("\(error)")
+    }
+}
+
 var arguments = Array(CommandLine.arguments.dropFirst())
 guard let command = arguments.first else { usage() }
 arguments.removeFirst()
@@ -120,5 +174,6 @@ switch command {
 case "list": list()
 case "descriptors": descriptors(arguments)
 case "g502": g502(arguments)
+case "keyboard": keyboard(arguments)
 default: usage()
 }

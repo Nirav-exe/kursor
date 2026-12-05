@@ -36,8 +36,9 @@ public enum KnownDevices {
         0xC09D: "G502 X PLUS (cable)",
     ]
 
-    /// Filled in once the probe reports the EvoFox Ronin TKL's IDs.
-    public static var evofoxRonin: (vendorID: Int, productID: Int)? = nil
+    /// EvoFox Ronin wired (Evision controller). Reported in OpenRGB issue #5131 and
+    /// github.com/sumitraj-saroj/evofox-ronin. The probe confirms the TKL uses the same IDs.
+    public static let evofoxRonin = (vendorID: 0x320F, productID: 0x5055)
 
     /// The vendor-specific usage page where Logitech exposes HID++.
     public static let hidppUsagePage = 0xFF00

@@ -15,7 +15,7 @@ final class AppModel: ObservableObject {
     @Published var profiles: [Profile] = []
     @Published var activeProfileID: UUID?
     @Published var devices: [DeviceStatus] = [
-        DeviceStatus(id: .keyboard, name: "EvoFox Ronin TKL", connected: false, detail: "Not found"),
+        DeviceStatus(id: .keyboard, name: "EvoFox Ronin", connected: false, detail: "Not found"),
         DeviceStatus(id: .mouse, name: "Logitech G502", connected: false, detail: "Not found"),
     ]
     @Published var lastMessage: String?
@@ -82,7 +82,7 @@ final class AppModel: ObservableObject {
     func refreshDevices() {
         hardware.async { [weak self] in
             let mouse = try? G502Driver.connect()
-            let keyboard = EvoFoxRoninDriver.connect()
+            let keyboard = try? EvoFoxRoninDriver.connect()
             let dpi = try? mouse?.currentDPI()
             Task { @MainActor in
                 guard let self else { return }
@@ -90,8 +90,8 @@ final class AppModel: ObservableObject {
                 self.keyboard = keyboard
                 self.setStatus(.mouse, name: mouse?.displayName ?? "Logitech G502", connected: mouse != nil,
                                detail: mouse == nil ? "Not found" : "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")")
-                self.setStatus(.keyboard, name: "EvoFox Ronin TKL", connected: keyboard != nil,
-                               detail: keyboard == nil ? "Not found (protocol pending)" : "Connected")
+                self.setStatus(.keyboard, name: "EvoFox Ronin", connected: keyboard != nil,
+                               detail: keyboard == nil ? "Not found" : "Connected")
             }
         }
     }
@@ -102,14 +102,17 @@ final class AppModel: ObservableObject {
     }
 
     private func apply(_ profile: Profile) {
-        let drivers: [DeviceDriver] = [mouse as DeviceDriver?, keyboard as DeviceDriver?].compactMap { $0 }
-        guard !drivers.isEmpty else {
+        var drivers: [DeviceDriver] = []
+        if let mouse { drivers.append(mouse) }
+        if let keyboard { drivers.append(keyboard) }
+        let targets = drivers
+        guard !targets.isEmpty else {
             lastMessage = "Switched to \(profile.name). No devices connected yet."
             return
         }
         hardware.async { [weak self] in
             var problems: [String] = []
-            for driver in drivers {
+            for driver in targets {
                 do { try driver.apply(profile) } catch { problems.append("\(driver.displayName): \(error)") }
             }
             Task { @MainActor in

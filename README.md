@@ -4,13 +4,13 @@ One native macOS menu bar app for your keyboard and mouse. Kursor replaces two
 separate vendor dashboards with a single, lightweight app and lets one profile
 switch both devices at once.
 
-Supported today: **Logitech G502 (wired)**. In progress: **EvoFox Ronin TKL (wired)**.
+Supports the **EvoFox Ronin TKL (wired)** keyboard and the **Logitech G502 (wired)** mouse.
 
 ## Features
 
 | | Keyboard (EvoFox Ronin TKL) | Mouse (Logitech G502) |
 | --- | --- | --- |
-| Lighting | Solid colour, wave, brightness *(in progress)* | Logo and strip colour *(planned)* |
+| Lighting | Solid colour, 19 built-in effects incl. wave, brightness, speed **(protocol done, testing)** | Logo and strip colour *(planned)* |
 | Live effects | Sound-reactive lighting from your Mac's audio *(planned)* | Match keyboard *(planned)* |
 | Performance | | DPI levels **(working)** |
 | Controls | | Button mapping and macros *(planned)* |
@@ -50,6 +50,10 @@ Drivers     EvoFox driver  →  HID transport (IOHIDManager)  ←  G502 driver (
 - `Sources/KursorApp` SwiftUI menu bar extra and dashboard window.
 - `Sources/kursor-probe` command-line tool for discovering and testing devices.
 
+The keyboard uses an Evision controller; its protocol is documented in
+[docs/keyboard-protocol.md](docs/keyboard-protocol.md), ported from the MIT-licensed
+[evofox-ronin](https://github.com/sumitraj-saroj/evofox-ronin) project (see NOTICE).
+
 The G502 speaks Logitech's HID++ 2.0 protocol, implemented here from the public
 documentation in [libratbag](https://github.com/libratbag/libratbag) and
 [Solaar](https://github.com/pwr-Solaar/Solaar).
@@ -62,6 +66,9 @@ swift run kursor-probe g502 info       # HID++ version and feature list
 swift run kursor-probe g502 dpi        # current DPI and range
 swift run kursor-probe g502 dpi 1600   # set DPI
 swift run kursor-probe g502 onboard    # hand control back to the mouse's stored profile
+swift run kursor-probe keyboard info   # current keyboard lighting
+swift run kursor-probe keyboard color 00C8FF
+swift run kursor-probe keyboard mode wave
 ```
 
 If Logitech G HUB is installed, quit it first; it may overwrite Kursor's settings.
