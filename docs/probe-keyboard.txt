@@ -68,3 +68,4 @@ Colour: #F70000
 
 Note: the probe's colour command always writes speed 2, so speed reads 2/4 instead of the original 4/4. Speed has no effect in Static mode.
 Note: readback #F70000 (original read #FF0000) because EvisionProtocol.writeLighting caps channels at 0xF7 (maxChannel). This keyboard stored 0xFF before the test, so the cap may be unnecessary on this unit.
+User confirmed (11:42 UTC): "yes it turned red".
