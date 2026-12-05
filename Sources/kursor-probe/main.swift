@@ -9,6 +9,7 @@ import KursorCore
 //   kursor-probe g502 dpi             current DPI and supported range
 //   kursor-probe g502 dpi 1600        set DPI (switches the mouse to host mode)
 //   kursor-probe g502 onboard         give control back to the mouse's stored profiles
+//   kursor-probe g502 raw 8070 7      send one raw HID++ request and print the reply
 //   kursor-probe g502 zones           list the mouse's light zones
 //   kursor-probe g502 light FF0000    set mouse lights (also: off, cycle, breathe RRGGBB)
 //   kursor-probe keyboard info        read the EvoFox keyboard's current lighting
@@ -39,6 +40,7 @@ func usage() -> Never {
       kursor-probe g502 dpi [value]
       kursor-probe g502 onboard
       kursor-probe g502 zones
+      kursor-probe g502 raw <feature hex> <function hex> [param bytes hex...]
       kursor-probe g502 light <RRGGBB | off | cycle | breathe RRGGBB>
       kursor-probe keyboard info | modes | off
       kursor-probe keyboard color <RRGGBB> [brightness 0-4]
@@ -112,6 +114,16 @@ func g502(_ args: [String]) {
             case .list(let values): print("Supported: \(values.map(String.init).joined(separator: ", "))")
             case .range(let min, let max, let step): print("Supported: \(min) to \(max) in steps of \(step)")
             }
+        case "raw":
+            // kursor-probe g502 raw 8070 8 01  -> feature 0x8070, function 8, params [01]
+            guard args.count >= 3, let featureID = UInt16(args[1], radix: 16),
+                  let function = UInt8(args[2], radix: 16) else { usage() }
+            let params = args.dropFirst(3).compactMap { UInt8($0, radix: 16) }
+            guard let featureIndex = try driver.channel.featureIndex(of: featureID) else {
+                fail("feature 0x\(args[1]) not supported")
+            }
+            let reply = try driver.channel.call(featureIndex: featureIndex, function: function, params: params)
+            print("Reply: " + reply.map { hex(Int($0), width: 2) }.joined(separator: " "))
         case "zones":
             for zone in try driver.lightingZones() {
                 print("  zone \(zone.index): \(zone.name) (location \(zone.location), \(zone.effectCount) effects)")

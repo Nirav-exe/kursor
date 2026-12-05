@@ -66,7 +66,7 @@ public final class G502Driver: DeviceDriver, @unchecked Sendable {
     }
 
     /// Sets the same effect on every light zone (logo and DPI strip).
-    /// On this G502 HERO only the logo visibly changes; the DPI strip keeps showing the DPI level.
+    /// The DPI strip takes the colour too; how many of its LEDs light still shows the DPI level.
     public func setLighting(_ effect: ColorLEDEffects.Effect) throws {
         let leds = try ColorLEDEffects(channel: channel)
         try takeHostControl()
