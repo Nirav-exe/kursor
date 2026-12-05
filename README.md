@@ -24,7 +24,7 @@ Supports the **EvoFox Ronin TKL (wired)** keyboard and the **Logitech G502 (wire
 **Option 2: build from source** (no warnings, needs Xcode 16 or later):
 
 ```sh
-git clone https://github.com/<owner>/kursor.git
+git clone https://github.com/Nirav-exe/kursor.git
 cd kursor
 make test    # run unit tests
 make run     # build, sign and open Kursor.app
