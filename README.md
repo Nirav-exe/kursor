@@ -11,7 +11,7 @@ Supports the **EvoFox Ronin TKL (wired)** keyboard and the **Logitech G502 (wire
 | | Keyboard (EvoFox Ronin TKL) | Mouse (Logitech G502) |
 | --- | --- | --- |
 | Lighting | Solid colour, 19 built-in effects incl. wave, brightness, speed **(working)** | Logo and DPI strip: solid, breathing, colour cycle, match keyboard **(testing)** |
-| Live effects | Sound-reactive lighting from your Mac's audio *(planned)* | Match keyboard *(planned)* |
+| Live effects | Sound styles (pulse, spectrum, ripple) use the keyboard's own spectrum effect; live per-key colour *(planned)* | Follows your Mac's audio live when set to Match keyboard **(testing)** |
 | Performance | | DPI 100 to 25600 **(working)** |
 | Controls | | Button mapping and macros *(planned)* |
 | Profiles | Coding, Gaming, Music and your own, switching both devices together from the menu bar |
@@ -87,6 +87,7 @@ swift run kursor-probe g502 onboard    # hand control back to the mouse's stored
 swift run kursor-probe keyboard info   # current keyboard lighting
 swift run kursor-probe keyboard color 00C8FF
 swift run kursor-probe keyboard mode wave
+swift run kursor-probe sound ripple 20  # mouse lights follow the Mac's audio for 20 s
 ```
 
 If Logitech G HUB is installed, quit it first; it may overwrite Kursor's settings.

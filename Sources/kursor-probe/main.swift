@@ -45,6 +45,7 @@ func usage() -> Never {
       kursor-probe keyboard info | modes | off
       kursor-probe keyboard color <RRGGBB> [brightness 0-4]
       kursor-probe keyboard mode <name> [brightness 0-4] [speed 0-4]
+      kursor-probe sound [pulse | spectrum | ripple] [seconds]   (mouse lights follow the Mac's audio)
     """)
     exit(2)
 }
@@ -203,6 +204,46 @@ func keyboard(_ args: [String]) {
     }
 }
 
+/// Listens to the Mac's sound output, prints a level meter and drives the G502's lights.
+func sound(_ args: [String]) {
+    let style = args.first.flatMap(SoundStyle.init(rawValue:)) ?? .spectrum
+    let seconds = args.count >= 2 ? Double(args[1]) ?? 20 : 20
+    let mouse: G502Driver?
+    do { mouse = try G502Driver.connect() } catch { mouse = nil; print("Mouse not opened: \(error)") }
+    do { try mouse?.prepareLiveLighting() } catch { print("Mouse lights not ready: \(error)") }
+
+    final class State: @unchecked Sendable {
+        var analyser: SoundAnalyser?
+        var engine: SoundLightingEngine
+        var frames = 0, beats = 0, busy = false
+        init(_ style: SoundStyle) { engine = SoundLightingEngine(style: style) }
+    }
+    let state = State(style)
+    let hardware = DispatchQueue(label: "probe.hardware")
+    let tap = SystemAudioTap { samples, rate in
+        if state.analyser?.sampleRate != rate { state.analyser = SoundAnalyser(sampleRate: rate) }
+        guard let levels = state.analyser?.process(samples) else { return }
+        state.frames += 1
+        if levels.beat { state.beats += 1 }
+        let color = state.engine.color(for: levels)
+        if state.frames % 12 == 0 {
+            func bar(_ v: Float) -> String { String(repeating: "#", count: Int(v * 10)).padding(toLength: 10, withPad: " ", startingAt: 0) }
+            print("bass \(bar(levels.bass)) mid \(bar(levels.mid)) treble \(bar(levels.treble)) beats \(state.beats) \(color.hex)")
+        }
+        guard let mouse, !state.busy else { return }
+        state.busy = true
+        hardware.async {
+            try? mouse.showLive(color)
+            state.busy = false
+        }
+    }
+    do { try tap.start() } catch { fail("Could not listen to system audio: \(error)") }
+    print("Listening for \(Int(seconds)) s in \(style.rawValue) style. Play some music.")
+    Thread.sleep(forTimeInterval: seconds)
+    tap.stop()
+    print("Done: \(state.frames) frames, \(state.beats) beats.")
+}
+
 var arguments = Array(CommandLine.arguments.dropFirst())
 guard let command = arguments.first else { usage() }
 arguments.removeFirst()
@@ -212,5 +253,6 @@ case "list": list()
 case "descriptors": descriptors(arguments)
 case "g502": g502(arguments)
 case "keyboard": keyboard(arguments)
+case "sound": sound(arguments)
 default: usage()
 }

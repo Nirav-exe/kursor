@@ -70,6 +70,23 @@ public struct ColorLEDEffects: Sendable {
         try channel.call(featureIndex: index, function: 0x3, params: params)
     }
 
+    /// For fast, repeated colour changes (sound-reactive lighting): each zone and the index of
+    /// its fixed-colour effect, looked up once so each frame is a single call per zone.
+    public func fixedColorTargets() throws -> [(zone: UInt8, effectIndex: UInt8)] {
+        try zones().compactMap { zone in
+            guard let i = try effectIDs(zone: zone.index).firstIndex(of: UInt16(Effect.fixed(.white).mode))
+            else { return nil }
+            return (zone.index, UInt8(i))
+        }
+    }
+
+    /// One frame of live colour, using a target from `fixedColorTargets()`. RAM only.
+    public func setFixed(_ color: RGBColor, zone: UInt8, effectIndex: UInt8) throws {
+        var params = Self.setZoneEffectParams(zone: zone, effect: .fixed(color), persist: false)
+        params[1] = effectIndex
+        try channel.call(featureIndex: index, function: 0x3, params: params)
+    }
+
     /// Hands the lights to software (on) or back to the mouse's firmware (off).
     /// setSWControl = function 8; changes RAM only. Read back with function 7.
     public func setSoftwareControl(_ on: Bool) throws {

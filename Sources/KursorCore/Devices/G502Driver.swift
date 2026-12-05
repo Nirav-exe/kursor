@@ -76,6 +76,23 @@ public final class G502Driver: DeviceDriver, @unchecked Sendable {
         }
     }
 
+    /// Live colour for sound-reactive lighting. Call `prepareLiveLighting()` once, then
+    /// `showLive(_:)` for each frame.
+    public func prepareLiveLighting() throws {
+        let leds = try ColorLEDEffects(channel: channel)
+        try takeHostControl()
+        try leds.setSoftwareControl(true)
+        liveTargets = (leds, try leds.fixedColorTargets())
+    }
+
+    public func showLive(_ color: RGBColor) throws {
+        if liveTargets == nil { try prepareLiveLighting() }
+        guard let (leds, targets) = liveTargets else { return }
+        for target in targets { try leds.setFixed(color, zone: target.zone, effectIndex: target.effectIndex) }
+    }
+
+    private var liveTargets: (ColorLEDEffects, [(zone: UInt8, effectIndex: UInt8)])?
+
     /// Converts a profile's mouse lighting to a G502 effect.
     /// "Match keyboard" follows the keyboard's colour, or a colour cycle for animated keyboard effects.
     public static func effect(for mouse: MouseSettings, keyboard: KeyboardSettings) -> ColorLEDEffects.Effect {

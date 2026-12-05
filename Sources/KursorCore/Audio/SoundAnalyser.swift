@@ -1,0 +1,143 @@
+import Accelerate
+import Foundation
+
+/// How loud the music is right now, split into bands. Every value is 0...1, scaled to the
+/// loudest the music has been lately, so quiet songs still move the lights.
+public struct SoundLevels: Equatable, Sendable {
+    public var bass: Float
+    public var mid: Float
+    public var treble: Float
+    public var loudness: Float
+    /// True on the frame a kick or other bass hit starts.
+    public var beat: Bool
+
+    public init(bass: Float, mid: Float, treble: Float, loudness: Float, beat: Bool) {
+        self.bass = bass
+        self.mid = mid
+        self.treble = treble
+        self.loudness = loudness
+        self.beat = beat
+    }
+
+    public static let silent = SoundLevels(bass: 0, mid: 0, treble: 0, loudness: 0, beat: false)
+}
+
+/// Turns a stream of mono samples into `SoundLevels`, one per frame (1024 samples, about
+/// 21 ms at 48 kHz). Not thread-safe: feed it from one queue.
+public final class SoundAnalyser {
+    public let sampleRate: Double
+    public let frameSize: Int
+
+    /// Band edges in Hz: bass, mid, treble.
+    static let bands: [(low: Double, high: Double)] = [(30, 250), (250, 2000), (2000, 12000)]
+    /// Below this RMS the input counts as silence.
+    static let silenceRMS: Float = 0.0005
+
+    private let log2n: vDSP_Length
+    private let setup: FFTSetup
+    private let window: [Float]
+    private var pending: [Float] = []
+    private var peaks: [Float] = [0.02, 0.02, 0.02]
+    private var smoothed: [Float] = [0, 0, 0]
+    private var loudnessPeak: Float = 0.01
+    private var loudnessSmoothed: Float = 0
+    private var bassAverage: Float = 0
+    private var framesSinceBeat = 1000
+
+    public init(sampleRate: Double, frameSize: Int = 1024) {
+        precondition(frameSize > 0 && frameSize & (frameSize - 1) == 0, "frameSize must be a power of two")
+        self.sampleRate = sampleRate
+        self.frameSize = frameSize
+        self.log2n = vDSP_Length(log2(Double(frameSize)))
+        self.setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))!
+        self.window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: frameSize, isHalfWindow: false)
+        pending.reserveCapacity(frameSize * 4)
+    }
+
+    deinit { vDSP_destroy_fftsetup(setup) }
+
+    /// Adds samples. Returns the levels of the newest frame completed, or nil if none was.
+    public func process(_ samples: UnsafeBufferPointer<Float>) -> SoundLevels? {
+        pending.append(contentsOf: samples)
+        var latest: SoundLevels?
+        var start = 0
+        while pending.count - start >= frameSize {
+            latest = analyse(Array(pending[start..<(start + frameSize)]))
+            start += frameSize
+        }
+        if start > 0 { pending.removeFirst(start) }
+        return latest
+    }
+
+    public func process(_ samples: [Float]) -> SoundLevels? {
+        samples.withUnsafeBufferPointer { process($0) }
+    }
+
+    /// Band amplitudes of one frame, where a full-scale sine in a band gives about 1.
+    func bandAmplitudes(_ frame: [Float]) -> [Float] {
+        let half = frameSize / 2
+        let windowed = vDSP.multiply(frame, window)
+        var real = [Float](repeating: 0, count: half)
+        var imag = [Float](repeating: 0, count: half)
+        var power = [Float](repeating: 0, count: half)
+        real.withUnsafeMutableBufferPointer { rp in
+            imag.withUnsafeMutableBufferPointer { ip in
+                var split = DSPSplitComplex(realp: rp.baseAddress!, imagp: ip.baseAddress!)
+                windowed.withUnsafeBytes { raw in
+                    vDSP_ctoz(raw.bindMemory(to: DSPComplex.self).baseAddress!, 2, &split, 1, vDSP_Length(half))
+                }
+                vDSP_fft_zrip(setup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
+                vDSP_zvmags(&split, 1, &power, 1, vDSP_Length(half))
+            }
+        }
+        power[0] = 0   // DC (and the packed Nyquist term)
+        let binWidth = sampleRate / Double(frameSize)
+        let fullScale = Float(frameSize) / 2   // zrip doubles; Hann halves
+        return Self.bands.map { band in
+            let lo = max(1, Int((band.low / binWidth).rounded(.down)))
+            let hi = min(half - 1, Int((band.high / binWidth).rounded(.up)))
+            guard hi >= lo else { return 0 }
+            let sum = power[lo...hi].reduce(0, +)
+            return sqrt(sum) / fullScale
+        }
+    }
+
+    private func analyse(_ frame: [Float]) -> SoundLevels {
+        let rms = vDSP.rootMeanSquare(frame)
+        framesSinceBeat += 1
+        guard rms >= Self.silenceRMS else {
+            for i in smoothed.indices { smoothed[i] *= 0.75 }
+            loudnessSmoothed *= 0.75
+            bassAverage *= 0.95
+            return SoundLevels(bass: smoothed[0], mid: smoothed[1], treble: smoothed[2],
+                               loudness: loudnessSmoothed, beat: false)
+        }
+
+        let amplitudes = bandAmplitudes(frame)
+        for i in amplitudes.indices {
+            // Peaks fall slowly (about half in 5 s) so the scale follows the song's volume.
+            peaks[i] = max(amplitudes[i], max(peaks[i] * 0.997, 0.02))
+            smoothed[i] = Self.smooth(smoothed[i], toward: min(amplitudes[i] / peaks[i], 1))
+        }
+        loudnessPeak = max(rms, max(loudnessPeak * 0.997, 0.01))
+        loudnessSmoothed = Self.smooth(loudnessSmoothed, toward: min(rms / loudnessPeak, 1))
+
+        // A beat: bass well above its recent average, at most about 6 a second.
+        let bass = amplitudes[0]
+        let beat = framesSinceBeat >= 8 && bass > 0.02 && bass > bassAverage * 1.5
+        if beat {
+            framesSinceBeat = 0
+            bassAverage = bass   // a held note is one beat, not a string of them
+        } else {
+            bassAverage += (bass - bassAverage) * 0.05
+        }
+
+        return SoundLevels(bass: smoothed[0], mid: smoothed[1], treble: smoothed[2],
+                           loudness: loudnessSmoothed, beat: beat)
+    }
+
+    /// Rises fast, falls slower, so lights snap on and fade out.
+    static func smooth(_ current: Float, toward target: Float) -> Float {
+        current + (target - current) * (target > current ? 0.7 : 0.25)
+    }
+}

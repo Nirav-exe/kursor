@@ -29,6 +29,12 @@ final class AppModel: ObservableObject {
     /// When an edit was last autosaved, for the dashboard's "Saved" indicator.
     @Published var lastSaved: Date?
 
+    /// Sound-reactive lighting, running while the active profile uses a sound style.
+    let sound = SoundController()
+    /// True while the mouse lights follow the sound frame by frame.
+    private var mouseFollowsSound = false
+    private var mouseLiveBusy = false
+
     private let store = ProfileStore()
     private var mouse: G502Driver?
     private var keyboard: EvoFoxRoninDriver?
@@ -52,6 +58,8 @@ final class AppModel: ObservableObject {
         refreshDevices()
         watchForPlugAndUnplug()
         watchFrontApp()
+        sound.onColor = { [weak self] color in self?.showLiveMouseColor(color) }
+        syncSound()
     }
 
     var activeProfile: Profile? {
@@ -63,6 +71,7 @@ final class AppModel: ObservableObject {
     func activate(_ profile: Profile) {
         activeProfileID = profile.id
         save()
+        syncSound()
         apply(profile)
     }
 
@@ -75,6 +84,7 @@ final class AppModel: ObservableObject {
         save()
         lastSaved = Date()
         guard profile.id == activeProfileID else { return }
+        syncSound()
         var changed: Set<DeviceKind> = []
         if old.keyboard != profile.keyboard { changed.insert(.keyboard) }
         if old.mouse != profile.mouse
@@ -82,6 +92,31 @@ final class AppModel: ObservableObject {
             changed.insert(.mouse)
         }
         if !changed.isEmpty { apply(profile, to: changed) }
+    }
+
+    // MARK: Sound-reactive lighting
+
+    /// Listens to the Mac's audio only while the active profile's keyboard uses a sound style.
+    /// The keyboard runs its own spectrum effect (it cannot take live colours yet); a mouse set
+    /// to "Match keyboard" follows the music live.
+    private func syncSound() {
+        if let profile = activeProfile, case .soundReactive(let style) = profile.keyboard.lighting {
+            sound.configure(style: style, brightness: profile.keyboard.brightness)
+            mouseFollowsSound = profile.mouse.lighting == .matchKeyboard
+        } else {
+            sound.configure(style: nil, brightness: 1)
+            mouseFollowsSound = false
+        }
+    }
+
+    /// Sends one frame of colour to the mouse, skipping frames while the last is still being sent.
+    private func showLiveMouseColor(_ color: KursorCore.RGBColor) {
+        guard mouseFollowsSound, !mouseLiveBusy, let mouse else { return }
+        mouseLiveBusy = true
+        hardware.async { [weak self] in
+            try? mouse.showLive(color)
+            Task { @MainActor in self?.mouseLiveBusy = false }
+        }
     }
 
     func addProfile() {
@@ -94,6 +129,7 @@ final class AppModel: ObservableObject {
         profiles.removeAll { $0.id == profile.id }
         if activeProfileID == profile.id { activeProfileID = profiles.first?.id }
         save()
+        syncSound()
     }
 
     private func save() {

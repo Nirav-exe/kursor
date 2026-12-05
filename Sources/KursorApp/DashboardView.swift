@@ -162,7 +162,8 @@ struct ProfileEditor: View {
                     get: { style }, set: { profile.keyboard.lighting = .soundReactive($0) })) {
                     ForEach(SoundStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }
-                Text("Kursor listens to your Mac's audio output only while this mode is on. Nothing is recorded or saved.")
+                SoundMeterView(sound: model.sound, isActiveProfile: profile.id == model.activeProfileID)
+                Text("Kursor listens to your Mac's audio output only while this mode is on. Nothing is recorded or saved. The keyboard plays its own spectrum effect; a mouse set to Match keyboard follows the music live.")
                     .font(.caption).foregroundStyle(.secondary)
             default:
                 EmptyView()
@@ -605,5 +606,52 @@ struct DPIScroller: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(dpi) DPI")
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Live bass / mid / treble bars and the colour being sent, while sound-reactive lighting runs.
+struct SoundMeterView: View {
+    @ObservedObject var sound: SoundController
+    let isActiveProfile: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !isActiveProfile {
+                Text("Activate this profile to start listening.").font(.caption).foregroundStyle(.secondary)
+            } else if let problem = sound.problem {
+                Text(problem).font(.caption).foregroundStyle(.red)
+            } else {
+                HStack(alignment: .bottom, spacing: 14) {
+                    bar("Bass", sound.levels.bass, Theme.pink)
+                    bar("Mid", sound.levels.mid, Theme.butter)
+                    bar("Treble", sound.levels.treble, Theme.sky)
+                    Circle()
+                        .fill(sound.color.swiftUIColor)
+                        .frame(width: 28, height: 28)
+                        .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 1))
+                        .scaleEffect(sound.levels.beat ? 1.25 : 1)
+                        .animation(.spring(duration: 0.2), value: sound.levels.beat)
+                        .help("The colour the mouse is showing")
+                }
+                .padding(12)
+                .glassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Text("If the bars stay still while music plays, turn on Kursor in System Settings › Privacy & Security › Screen & System Audio Recording.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Sound levels")
+    }
+
+    private func bar(_ name: String, _ value: Float, _ color: Color) -> some View {
+        VStack(spacing: 4) {
+            ZStack(alignment: .bottom) {
+                Capsule().fill(.white.opacity(0.12))
+                Capsule().fill(color).frame(height: max(6, CGFloat(value) * 60))
+            }
+            .frame(width: 18, height: 60)
+            .animation(.easeOut(duration: 0.08), value: value)
+            Text(name).font(.system(.caption2, design: .rounded))
+        }
     }
 }
