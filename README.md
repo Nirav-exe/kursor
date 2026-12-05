@@ -1,0 +1,71 @@
+# Kursor
+
+One native macOS menu bar app for your keyboard and mouse. Kursor replaces two
+separate vendor dashboards with a single, lightweight app and lets one profile
+switch both devices at once.
+
+Supported today: **Logitech G502 (wired)**. In progress: **EvoFox Ronin TKL (wired)**.
+
+## Features
+
+| | Keyboard (EvoFox Ronin TKL) | Mouse (Logitech G502) |
+| --- | --- | --- |
+| Lighting | Solid colour, wave, brightness *(in progress)* | Logo and strip colour *(planned)* |
+| Live effects | Sound-reactive lighting from your Mac's audio *(planned)* | Match keyboard *(planned)* |
+| Performance | | DPI levels **(working)** |
+| Controls | | Button mapping and macros *(planned)* |
+| Profiles | Coding, Gaming, Music and your own, switching both devices together from the menu bar |
+
+## Install
+
+**Option 1: download** the latest `Kursor-x.y.z-arm64.zip` from Releases, then follow
+[Verify a download](SECURITY.md#verify-a-download) and the first-open steps there.
+
+**Option 2: build from source** (no warnings, needs Xcode 16 or later):
+
+```sh
+git clone https://github.com/<owner>/kursor.git
+cd kursor
+make test    # run unit tests
+make run     # build, sign and open Kursor.app
+```
+
+Requires macOS 15 or later on Apple silicon.
+
+## Privacy, in short
+
+No internet access, no analytics, nothing recorded. Permissions are asked only when the
+feature that needs them is turned on. Full details: [SECURITY.md](SECURITY.md).
+
+## Architecture
+
+```
+Interface   Menu bar  ·  Dashboard window  ·  App watcher (auto-switch)
+Core        Profile manager  →  Profile store (JSON)
+Engines     Lighting engine  ←  Sound analyser (Core Audio tap)   ·   Macro engine (event tap)
+Drivers     EvoFox driver  →  HID transport (IOHIDManager)  ←  G502 driver (HID++ 2.0)
+```
+
+- `Sources/KursorCore` device protocols, profiles and storage. No UI; unit-tested.
+- `Sources/KursorApp` SwiftUI menu bar extra and dashboard window.
+- `Sources/kursor-probe` command-line tool for discovering and testing devices.
+
+The G502 speaks Logitech's HID++ 2.0 protocol, implemented here from the public
+documentation in [libratbag](https://github.com/libratbag/libratbag) and
+[Solaar](https://github.com/pwr-Solaar/Solaar).
+
+## Probe your devices
+
+```sh
+swift run kursor-probe list            # every HID interface on this Mac
+swift run kursor-probe g502 info       # HID++ version and feature list
+swift run kursor-probe g502 dpi        # current DPI and range
+swift run kursor-probe g502 dpi 1600   # set DPI
+swift run kursor-probe g502 onboard    # hand control back to the mouse's stored profile
+```
+
+If Logitech G HUB is installed, quit it first; it may overwrite Kursor's settings.
+
+## License
+
+MIT. Not affiliated with Logitech or Amkette (EvoFox).

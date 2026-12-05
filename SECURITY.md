@@ -1,0 +1,57 @@
+# Security and privacy
+
+Kursor is a small, open-source utility. This page explains exactly what it can
+touch on your Mac, and how to check that the app you downloaded is the app
+built from this code.
+
+## What Kursor can access
+
+| Access | When | Why |
+| --- | --- | --- |
+| Keyboard and mouse settings interfaces (USB HID, vendor-specific) | Always | To change lighting, DPI and buttons. Kursor never opens the interfaces that carry your typing. |
+| Audio output (macOS "Audio Recording" permission) | Only while sound-reactive lighting is on | To make the keyboard lights follow your music. Audio is analysed in memory and thrown away. Nothing is recorded or saved. |
+| Input Monitoring and Accessibility | Only if you turn on macros or button remapping | To catch a mouse button press and play your macro. Not requested otherwise. |
+| Files | Always | One file: `~/Library/Application Support/Kursor/profiles.json`. |
+| Network | Never | Kursor has no network code, no analytics, no crash reporter and no auto-updater. |
+
+## How the app is protected
+
+- **Hardened runtime** is on. The only extra entitlement is `com.apple.security.device.audio-input`
+  (see `Resources/Kursor.entitlements`).
+- **Code signature**: release builds are signed (ad-hoc), so macOS refuses to run the app if
+  any file inside it is changed after the build.
+- **Public builds**: every release is built by GitHub Actions from a tagged commit
+  (`.github/workflows/release.yml`). The build log is public.
+- **Checksums and provenance**: each release ships a SHA-256 checksum and a signed
+  GitHub build-provenance attestation.
+
+## Verify a download
+
+```sh
+# 1. The checksum must match the .sha256 file on the release page
+shasum -a 256 Kursor-0.1.0-arm64.zip
+
+# 2. Confirm GitHub Actions built this exact file from this repository
+gh attestation verify Kursor-0.1.0-arm64.zip --repo <owner>/kursor
+
+# 3. After unzipping, check the signature and entitlements
+codesign --verify --strict --verbose=2 Kursor.app
+codesign -d --entitlements - Kursor.app
+```
+
+## Why macOS shows a warning the first time
+
+Kursor is not notarized by Apple (that needs a paid Apple Developer account), so on first
+open macOS says it "cannot check it for malicious software". This is expected for
+independent open-source apps. After verifying the download as above:
+
+1. Right-click (or Control-click) **Kursor.app** and choose **Open**, then **Open** again; or
+2. Open **System Settings > Privacy & Security** and click **Open Anyway** next to Kursor.
+
+Prefer no warning at all? Build it yourself: `make app`. An app you compile on your own
+Mac opens without the warning.
+
+## Reporting a problem
+
+Please open a private security advisory on the GitHub repository (Security tab >
+Report a vulnerability) rather than a public issue.

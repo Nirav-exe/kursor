@@ -1,0 +1,57 @@
+import Foundation
+
+/// Logitech G502 (wired) over HID++ 2.0.
+public final class G502Driver: DeviceDriver, @unchecked Sendable {
+    public let kind: DeviceKind = .mouse
+    public let displayName: String
+    public let channel: HIDPPChannel
+
+    public init(device: HIDDevice) throws {
+        self.channel = try HIDPPChannel(device: device)
+        self.displayName = KnownDevices.g502ProductIDs[device.productID] ?? device.product
+    }
+
+    /// Finds the plugged-in G502, or returns nil.
+    public static func connect() throws -> G502Driver? {
+        guard let device = DeviceFinder.g502() else { return nil }
+        return try G502Driver(device: device)
+    }
+
+    /// Puts the mouse in host mode so DPI changes from Kursor stick.
+    /// Safe to call repeatedly; does nothing on mice without onboard profiles.
+    public func takeHostControl() throws {
+        guard let onboard = try OnboardProfiles(channel: channel) else { return }
+        if try onboard.mode() != .host { try onboard.setMode(.host) }
+    }
+
+    /// Gives control back to the profiles stored on the mouse.
+    public func releaseHostControl() throws {
+        try OnboardProfiles(channel: channel)?.setMode(.onboard)
+    }
+
+    public func currentDPI() throws -> Int {
+        try AdjustableDPI(channel: channel).dpi().current
+    }
+
+    public func dpiCapability() throws -> DPICapability {
+        try AdjustableDPI(channel: channel).capability()
+    }
+
+    /// Sets DPI, snapped to a value the sensor accepts. Returns the value actually set.
+    @discardableResult
+    public func setDPI(_ requested: Int) throws -> Int {
+        let feature = try AdjustableDPI(channel: channel)
+        let value = try feature.capability().clamp(requested)
+        try takeHostControl()
+        try feature.setDPI(value)
+        return value
+    }
+
+    public func apply(_ profile: Profile) throws {
+        let mouse = profile.mouse
+        guard mouse.dpiLevels.indices.contains(mouse.activeDPIIndex) else { return }
+        try setDPI(mouse.dpiLevels[mouse.activeDPIIndex])
+        // Lighting, buttons and macros follow once the probe confirms which RGB feature
+        // (0x8070 or 0x8071) this G502 has.
+    }
+}
