@@ -18,9 +18,11 @@ struct DashboardView: View {
             List(selection: $selection) {
                 Section("Profiles") {
                     ForEach(model.profiles) { profile in
+                        // .tag must be the outermost modifier: after .badge the List could not
+                        // match the row, so profile rows could not be selected.
                         Label(profile.name, systemImage: profile.symbol)
-                            .tag(SidebarItem.profile(profile.id))
                             .badge(profile.id == model.activeProfileID ? Text("Active") : nil)
+                            .tag(SidebarItem.profile(profile.id))
                     }
                 }
                 Section("Kursor") {
