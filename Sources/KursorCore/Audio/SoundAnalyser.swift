@@ -36,7 +36,14 @@ public final class SoundAnalyser {
     private let log2n: vDSP_Length
     private let setup: FFTSetup
     private let window: [Float]
-    private var pending: [Float] = []
+    // Buffers are allocated once, so analysing a frame allocates nothing.
+    private var frame: [Float]
+    private var filled = 0
+    private var windowed: [Float]
+    private var real: [Float]
+    private var imag: [Float]
+    private var power: [Float]
+    private let bandBins: [ClosedRange<Int>]
     private var peaks: [Float] = [0.02, 0.02, 0.02]
     private var smoothed: [Float] = [0, 0, 0]
     private var loudnessPeak: Float = 0.01
@@ -51,21 +58,39 @@ public final class SoundAnalyser {
         self.log2n = vDSP_Length(log2(Double(frameSize)))
         self.setup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))!
         self.window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: frameSize, isHalfWindow: false)
-        pending.reserveCapacity(frameSize * 4)
+        let half = frameSize / 2
+        frame = [Float](repeating: 0, count: frameSize)
+        windowed = [Float](repeating: 0, count: frameSize)
+        real = [Float](repeating: 0, count: half)
+        imag = [Float](repeating: 0, count: half)
+        power = [Float](repeating: 0, count: half)
+        let binWidth = sampleRate / Double(frameSize)
+        bandBins = Self.bands.map { band in
+            let lo = max(1, Int((band.low / binWidth).rounded(.down)))
+            let hi = max(lo, min(half - 1, Int((band.high / binWidth).rounded(.up))))
+            return lo...hi
+        }
     }
 
     deinit { vDSP_destroy_fftsetup(setup) }
 
     /// Adds samples. Returns the levels of the newest frame completed, or nil if none was.
     public func process(_ samples: UnsafeBufferPointer<Float>) -> SoundLevels? {
-        pending.append(contentsOf: samples)
         var latest: SoundLevels?
-        var start = 0
-        while pending.count - start >= frameSize {
-            latest = analyse(Array(pending[start..<(start + frameSize)]))
-            start += frameSize
+        var offset = 0
+        while offset < samples.count {
+            let take = min(frameSize - filled, samples.count - offset)
+            frame.withUnsafeMutableBufferPointer { dst in
+                _ = UnsafeMutableBufferPointer(rebasing: dst[filled..<(filled + take)])
+                    .initialize(from: UnsafeBufferPointer(rebasing: samples[offset..<(offset + take)]))
+            }
+            filled += take
+            offset += take
+            if filled == frameSize {
+                latest = analyse()
+                filled = 0
+            }
         }
-        if start > 0 { pending.removeFirst(start) }
         return latest
     }
 
@@ -74,12 +99,14 @@ public final class SoundAnalyser {
     }
 
     /// Band amplitudes of one frame, where a full-scale sine in a band gives about 1.
-    func bandAmplitudes(_ frame: [Float]) -> [Float] {
+    func bandAmplitudes(_ samples: [Float]) -> [Float] {
+        frame = samples
+        return bandAmplitudes()
+    }
+
+    private func bandAmplitudes() -> [Float] {
         let half = frameSize / 2
-        let windowed = vDSP.multiply(frame, window)
-        var real = [Float](repeating: 0, count: half)
-        var imag = [Float](repeating: 0, count: half)
-        var power = [Float](repeating: 0, count: half)
+        vDSP.multiply(frame, window, result: &windowed)
         real.withUnsafeMutableBufferPointer { rp in
             imag.withUnsafeMutableBufferPointer { ip in
                 var split = DSPSplitComplex(realp: rp.baseAddress!, imagp: ip.baseAddress!)
@@ -87,22 +114,22 @@ public final class SoundAnalyser {
                     vDSP_ctoz(raw.bindMemory(to: DSPComplex.self).baseAddress!, 2, &split, 1, vDSP_Length(half))
                 }
                 vDSP_fft_zrip(setup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
-                vDSP_zvmags(&split, 1, &power, 1, vDSP_Length(half))
+                power.withUnsafeMutableBufferPointer { pp in
+                    vDSP_zvmags(&split, 1, pp.baseAddress!, 1, vDSP_Length(half))
+                }
             }
         }
-        power[0] = 0   // DC (and the packed Nyquist term)
-        let binWidth = sampleRate / Double(frameSize)
         let fullScale = Float(frameSize) / 2   // zrip doubles; Hann halves
-        return Self.bands.map { band in
-            let lo = max(1, Int((band.low / binWidth).rounded(.down)))
-            let hi = min(half - 1, Int((band.high / binWidth).rounded(.up)))
-            guard hi >= lo else { return 0 }
-            let sum = power[lo...hi].reduce(0, +)
+        return bandBins.map { bins in
+            var sum: Float = 0
+            power.withUnsafeBufferPointer { p in
+                vDSP_sve(p.baseAddress! + bins.lowerBound, 1, &sum, vDSP_Length(bins.count))
+            }
             return sqrt(sum) / fullScale
         }
     }
 
-    private func analyse(_ frame: [Float]) -> SoundLevels {
+    private func analyse() -> SoundLevels {
         let rms = vDSP.rootMeanSquare(frame)
         framesSinceBeat += 1
         guard rms >= Self.silenceRMS else {
@@ -113,7 +140,7 @@ public final class SoundAnalyser {
                                loudness: loudnessSmoothed, beat: false)
         }
 
-        let amplitudes = bandAmplitudes(frame)
+        let amplitudes = bandAmplitudes()
         for i in amplitudes.indices {
             // Peaks fall slowly (about half in 5 s) so the scale follows the song's volume.
             peaks[i] = max(amplitudes[i], max(peaks[i] * 0.997, 0.02))

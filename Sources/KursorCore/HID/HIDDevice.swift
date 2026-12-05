@@ -25,6 +25,9 @@ public enum HIDError: Error, CustomStringConvertible {
 public final class HIDDevice: @unchecked Sendable {
     public let ref: IOHIDDevice
     public var onInputReport: (([UInt8]) -> Void)?
+    /// If set (before `open`), reports whose first byte is not in this list are dropped before
+    /// they are copied, so typing and clicking on a shared interface cost nothing.
+    public var acceptedReportIDs: [UInt8]?
 
     private let queue = DispatchQueue(label: "kursor.hid.device")
     private let bufferSize: Int
@@ -86,6 +89,9 @@ public final class HIDDevice: @unchecked Sendable {
         IOHIDDeviceRegisterInputReportCallback(ref, buffer, bufferSize, { context, _, _, _, _, report, length in
             guard let context else { return }
             let device = Unmanaged<HIDDevice>.fromOpaque(context).takeUnretainedValue()
+            if let accepted = device.acceptedReportIDs {
+                guard length > 0, accepted.contains(report[0]) else { return }
+            }
             let bytes = Array(UnsafeBufferPointer(start: report, count: length))
             device.onInputReport?(bytes)
         }, context)

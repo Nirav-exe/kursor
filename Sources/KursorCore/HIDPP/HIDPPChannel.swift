@@ -58,6 +58,7 @@ public final class HIDPPChannel: @unchecked Sendable {
         self.device = device
         self.deviceIndex = deviceIndex
         device.onInputReport = { [weak self] bytes in self?.receive(bytes) }
+        device.acceptedReportIDs = [HIDPPMessage.shortReportID, HIDPPMessage.longReportID]
         try device.open()
     }
 

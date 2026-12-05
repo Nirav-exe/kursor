@@ -43,7 +43,8 @@ final class AppModel: ObservableObject {
     /// The keyboard writes its lighting to its own memory, so keep writes a second apart.
     private var keyboardThrottle = WriteThrottle(minimumInterval: 1.0)
     private var keyboardGeneration = 0
-    private var watchTimer: Timer?
+    private var deviceWatcher: DeviceWatcher?
+    private var backupTimer: Timer?
 
     init() {
         do {
@@ -201,12 +202,18 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Every 3 s, lists (without opening) the devices that are plugged in, and rescans
-    /// only when that differs from what the menu shows.
+    /// macOS tells Kursor when a Logitech or EvoFox device is plugged in or removed (no polling).
+    /// Kursor then lists (without opening) what is plugged in and rescans only if that changed.
     private func watchForPlugAndUnplug() {
-        watchTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+        deviceWatcher = DeviceWatcher(vendorIDs: [KnownDevices.logitechVendorID, KnownDevices.evofoxRonin.vendorID]) {
+            [weak self] in
             Task { @MainActor in self?.checkPresence() }
         }
+        // A slow safety net in case a notification is ever missed.
+        backupTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.checkPresence() }
+        }
+        backupTimer?.tolerance = 10
     }
 
     private func checkPresence() {

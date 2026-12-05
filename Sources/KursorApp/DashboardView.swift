@@ -622,15 +622,15 @@ struct SoundMeterView: View {
                 Text(problem).font(.caption).foregroundStyle(.red)
             } else {
                 HStack(alignment: .bottom, spacing: 14) {
-                    bar("Bass", sound.levels.bass, Theme.pink)
-                    bar("Mid", sound.levels.mid, Theme.butter)
-                    bar("Treble", sound.levels.treble, Theme.sky)
+                    bar("Bass", sound.meter.levels.bass, Theme.pink)
+                    bar("Mid", sound.meter.levels.mid, Theme.butter)
+                    bar("Treble", sound.meter.levels.treble, Theme.sky)
                     Circle()
-                        .fill(sound.color.swiftUIColor)
+                        .fill(sound.meter.color.swiftUIColor)
                         .frame(width: 28, height: 28)
                         .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 1))
-                        .scaleEffect(sound.levels.beat ? 1.25 : 1)
-                        .animation(.spring(duration: 0.2), value: sound.levels.beat)
+                        .scaleEffect(sound.meter.levels.beat ? 1.25 : 1)
+                        .animation(.spring(duration: 0.2), value: sound.meter.levels.beat)
                         .help("The colour the mouse is showing")
                 }
                 .padding(12)
@@ -641,6 +641,8 @@ struct SoundMeterView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Sound levels")
+        .onAppear { sound.meterVisible = true }
+        .onDisappear { sound.meterVisible = false }
     }
 
     private func bar(_ name: String, _ value: Float, _ color: Color) -> some View {

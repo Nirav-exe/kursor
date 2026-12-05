@@ -5,12 +5,20 @@ import KursorCore
 /// sound style, turns it into a colour per frame, and publishes levels for the dashboard meter.
 @MainActor
 final class SoundController: ObservableObject {
-    @Published private(set) var levels: SoundLevels = .silent
-    @Published private(set) var color = KursorCore.RGBColor(red: 0, green: 0, blue: 0)
+    /// Levels and colour together, so each meter update is one SwiftUI change, not two.
+    struct Meter: Equatable {
+        var levels: SoundLevels = .silent
+        var color = KursorCore.RGBColor(red: 0, green: 0, blue: 0)
+    }
+    @Published private(set) var meter = Meter()
     @Published private(set) var isListening = false
     @Published private(set) var problem: String?
 
-    /// Called with each frame's colour (about 40 a second).
+    /// The dashboard meter sets this while it is on screen; otherwise levels are not published,
+    /// so no SwiftUI work happens while the window is closed.
+    var meterVisible = false
+
+    /// Called with each frame's colour when it changes (up to about 40 a second).
     var onColor: ((KursorCore.RGBColor) -> Void)?
 
     private var tap: SystemAudioTap?
@@ -42,16 +50,16 @@ final class SoundController: ObservableObject {
         tap?.stop()
         tap = nil
         isListening = false
-        levels = .silent
+        meter = Meter()
     }
 
     private func received(_ levels: SoundLevels, _ color: KursorCore.RGBColor) {
         guard tap != nil else { return }
         onColor?(color)
+        guard meterVisible else { return }
         frame += 1
-        if frame % 2 == 0 || levels.beat {   // the meter does not need every frame
-            self.levels = levels
-            self.color = color
+        if frame % 3 == 0 || levels.beat {   // about 13 updates a second is plenty for the meter
+            meter = Meter(levels: levels, color: color)
         }
     }
 
@@ -60,6 +68,8 @@ final class SoundController: ObservableObject {
         private let lock = NSLock()
         private var analyser: SoundAnalyser?
         private var engine = SoundLightingEngine(style: .spectrum)
+        private var lastLevels = SoundLevels.silent
+        private var lastColor: KursorCore.RGBColor?
 
         func set(style: SoundStyle, brightness: Double) {
             lock.withLock {
@@ -72,7 +82,12 @@ final class SoundController: ObservableObject {
             lock.withLock {
                 if analyser?.sampleRate != sampleRate { analyser = SoundAnalyser(sampleRate: sampleRate) }
                 guard let levels = analyser?.process(samples) else { return nil }
-                return (levels, engine.color(for: levels))
+                let color = engine.color(for: levels)
+                // During silence nothing changes: skip the hop to the main thread and the USB write.
+                if levels == lastLevels && color == lastColor { return nil }
+                lastLevels = levels
+                lastColor = color
+                return (levels, color)
             }
         }
     }

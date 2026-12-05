@@ -30,6 +30,7 @@ public final class EvoFoxRoninDriver: DeviceDriver, @unchecked Sendable {
     public init(device: HIDDevice) throws {
         self.device = device
         device.onInputReport = { [weak self] bytes in self?.receive(bytes) }
+        device.acceptedReportIDs = [EvisionProtocol.reportID]   // drops keystrokes and the volume knob
         try device.open()
     }
 
