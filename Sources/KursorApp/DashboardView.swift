@@ -246,12 +246,30 @@ struct ProfileEditor: View {
 
     private var autoSwitchCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardHeader(title: "Auto-switch", symbol: "app.badge.checkmark")
-            TextField("App bundle IDs, comma separated", text: Binding(
-                get: { profile.autoActivateBundleIDs.joined(separator: ", ") },
-                set: { profile.autoActivateBundleIDs = $0.split(separator: ",")
-                    .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
-                .textFieldStyle(.roundedBorder)
+            HStack {
+                CardHeader(title: "Auto-switch", symbol: "app.badge.checkmark")
+                Spacer()
+                Toggle("On", isOn: $model.autoSwitchEnabled).toggleStyle(.switch)
+            }
+            Text("Kursor switches to this profile when one of these apps comes to the front.")
+                .font(.caption).foregroundStyle(.secondary)
+            ForEach(profile.autoActivateBundleIDs, id: \.self) { bundleID in
+                HStack {
+                    AppLabel(bundleID: bundleID)
+                    Spacer()
+                    Button {
+                        profile.autoActivateBundleIDs.removeAll { $0 == bundleID }
+                    } label: { Image(systemName: "minus.circle") }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove \(bundleID)")
+                }
+            }
+            Menu("Add an open app") {
+                ForEach(Self.openApps(excluding: profile.autoActivateBundleIDs), id: \.bundleID) { app in
+                    Button(app.name) { profile.autoActivateBundleIDs.append(app.bundleID) }
+                }
+            }
+            .fixedSize()
         }
         .glassCard()
     }
@@ -273,6 +291,17 @@ struct ProfileEditor: View {
         }
         .buttonBorderShape(.capsule)
         .controlSize(.large)
+    }
+
+    /// Regular (Dock) apps that are running now, by name.
+    static func openApps(excluding: [String]) -> [(name: String, bundleID: String)] {
+        let taken = Set(excluding.map { $0.lowercased() })
+        let apps: [(name: String, bundleID: String)] = NSWorkspace.shared.runningApplications.compactMap { app in
+            guard app.activationPolicy == .regular, let id = app.bundleIdentifier,
+                  id != Bundle.main.bundleIdentifier, !taken.contains(id.lowercased()) else { return nil }
+            return (name: app.localizedName ?? id, bundleID: id)
+        }
+        return apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     // MARK: Swatches
@@ -373,6 +402,24 @@ struct DeviceStrip: View {
             Button { model.refreshDevices() } label: { Label("Scan again", systemImage: "arrow.clockwise") }
                 .glassButton()
                 .buttonBorderShape(.capsule)
+        }
+    }
+}
+
+/// An app's icon and name from its bundle ID, or the bare ID if it is not installed.
+struct AppLabel: View {
+    let bundleID: String
+
+    var body: some View {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+            Label {
+                Text(FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: ""))
+            } icon: {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 18, height: 18)
+            }
+            .help(bundleID)
+        } else {
+            Label(bundleID, systemImage: "app.dashed")
         }
     }
 }

@@ -38,6 +38,10 @@ struct MenuBarView: View {
                     }
                 }
 
+                Toggle("Auto-switch by app", isOn: $model.autoSwitchEnabled)
+                    .toggleStyle(.switch)
+                    .help("Switch profiles when an app listed in a profile comes to the front")
+
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(model.devices) { device in
                         HStack {

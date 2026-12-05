@@ -20,6 +20,10 @@ final class AppModel: ObservableObject {
         DeviceStatus(id: .mouse, name: "Logitech G502", connected: false, detail: "Not found"),
     ]
     @Published var lastMessage: String?
+    /// Switch profiles when an app listed in a profile comes to the front. Saved between launches.
+    @Published var autoSwitchEnabled: Bool = UserDefaults.standard.object(forKey: "autoSwitchEnabled") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(autoSwitchEnabled, forKey: "autoSwitchEnabled") }
+    }
     /// When an edit was last autosaved, for the dashboard's "Saved" indicator.
     @Published var lastSaved: Date?
 
@@ -45,6 +49,7 @@ final class AppModel: ObservableObject {
         }
         refreshDevices()
         watchForPlugAndUnplug()
+        watchFrontApp()
     }
 
     var activeProfile: Profile? {
@@ -95,6 +100,30 @@ final class AppModel: ObservableObject {
         } catch {
             lastMessage = "Could not save profiles: \(error.localizedDescription)"
         }
+    }
+
+    // MARK: Auto-switch
+
+    private var appObserver: NSObjectProtocol?
+
+    /// A manual switch (menu bar or sidebar) holds until the next time another app comes
+    /// to the front, because auto-switch only acts on that event.
+    private func watchFrontApp() {
+        appObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            let bundleID = app?.bundleIdentifier
+            Task { @MainActor in self?.frontAppChanged(to: bundleID) }
+        }
+    }
+
+    private func frontAppChanged(to bundleID: String?) {
+        guard autoSwitchEnabled, bundleID != Bundle.main.bundleIdentifier,
+              let profile = AutoSwitch.profile(forApp: bundleID, in: profiles, activeID: activeProfileID)
+        else { return }
+        activate(profile)
+        lastMessage = "Switched to \(profile.name) for \(bundleID ?? "this app")."
     }
 
     // MARK: Devices
