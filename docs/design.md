@@ -53,14 +53,7 @@ every Mac.
   specular band across its upper part inset to follow the letter's shape, a
   crisp light rim along the top and left edges, a darker refraction edge along
   the bottom and right, and a soft warm shadow beneath it.
-- Signature touch, for Kursor's RGB lighting: an **RGB underglow**. A soft
-  rainbow (red, orange, yellow, green, cyan, blue, violet, running diagonally
-  across the letter) glows out from under the glass K onto the butter tile like
-  the light under a backlit keycap, strongest below the letter's lower edges
-  and gone within about 40 px at 1024. The same rainbow shows faintly as a thin
-  prismatic band along the K's lower inner edge, as if the light passes
-  through the glass. It is an accent: the K stays navy and the tile butter.
-- At 16 and 32 px the tile and K are flat (no glass or underglow), snapped to whole pixels
+- At 16 and 32 px the tile and K are flat (no glass details), snapped to whole pixels
   with at least a 1 px rim, so it stays crisp.
 - Menu bar: `Resources/MenuBarIcon.png` / `MenuBarIcon@2x.png` (18 pt), the same
   K in black on transparent, for use as a template image.
