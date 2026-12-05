@@ -8,6 +8,8 @@
     <string>Kursor</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.kursor.Kursor</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleExecutable</key>
     <string>Kursor</string>
     <key>CFBundlePackageType</key>
@@ -20,7 +22,8 @@
     <string>15.0</string>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.utilities</string>
-    <!-- Menu bar app: no Dock icon. The dashboard window still opens from the menu. -->
+    <!-- Menu bar app: no Dock icon while only the menu is in use. The app shows in the Dock
+         and Cmd-Tab while the dashboard window is open (see DashboardView). -->
     <key>LSUIElement</key>
     <true/>
     <key>NSHighResolutionCapable</key>

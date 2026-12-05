@@ -25,11 +25,15 @@ struct MenuBarView: View {
                                 Spacer()
                                 if active { Image(systemName: "checkmark") }
                             }
-                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 2)
                             .contentShape(Capsule())
-                            .glassSurface(in: Capsule(), tint: active ? Theme.mint.opacity(0.45) : nil, interactive: true)
                         }
-                        .buttonStyle(.plain)
+                        // A real button style, not glass painted on a plain button's label:
+                        // interactive glass inside the label swallowed the clicks.
+                        .glassButton(prominent: active)
+                        .buttonBorderShape(.capsule)
+                        .controlSize(.large)
                         .accessibilityAddTraits(active ? .isSelected : [])
                     }
                 }

@@ -53,6 +53,12 @@ struct DashboardView: View {
         }
         .onAppear {
             if selection == nil, let id = model.activeProfileID { selection = .profile(id) }
+            // In the Dock and Cmd-Tab while the dashboard is open; menu bar only once it closes.
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate()
+        }
+        .onDisappear {
+            NSApp.setActivationPolicy(.accessory)
         }
     }
 }
@@ -179,12 +185,11 @@ struct ProfileEditor: View {
                                 .font(.system(.body, design: .rounded).weight(.semibold))
                             Text("Level \(index + 1)").font(.system(.caption2, design: .monospaced))
                         }
-                        .padding(.horizontal, 18).padding(.vertical, 8)
-                        .foregroundStyle(active ? Color(hex: 0x12261F) : Color.primary)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
                         .contentShape(Capsule())
-                        .glassSurface(in: Capsule(), tint: active ? Theme.mint : nil, interactive: true)
                     }
-                    .buttonStyle(.plain)
+                    .glassButton(prominent: active)
+                    .buttonBorderShape(.capsule)
                     .help("Use this level when the profile is active")
                     .accessibilityLabel("Level \(index + 1), \(profile.mouse.dpiLevels[index]) DPI")
                     .accessibilityAddTraits(active ? .isSelected : [])
