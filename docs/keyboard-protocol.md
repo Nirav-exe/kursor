@@ -45,9 +45,14 @@ A lighting change is one transaction: **begin → write chunk → commit**, abou
 
 - Settings are written to the keyboard's own memory, so they persist after unplugging.
   Kursor writes only on a real change, never once per audio frame, to avoid wearing that memory.
-- Sound-reactive lighting therefore needs a streaming per-key command. The reference project
-  has an unconfirmed per-key packet format (17-byte reports, banks 0x22/0x44); this is the
-  next thing to test on hardware.
+- Sound-reactive lighting uses the live per-key commands instead (confirmed on the Ronin TKL,
+  2026-12-05: capabilities report a 128-index colour map, a full frame takes about 11 ms):
+  - `0x03` read capabilities, length 7: reply payload `AA 55 … ` with the map size at payload byte 5.
+  - `0x12` live colours: 3 bytes (R, G, B) per LED index at offset `index × 3`, 56 bytes a packet.
+    RAM only. LED index = column × 8 + row (rows 0 to 5, top to bottom); index 6 is not a key.
+  - The keyboard returns to its stored effect about a second after the last `0x12`, so Kursor
+    re-sends every 250 ms during quiet passages; `0x13` ends live mode at once.
+  - These command numbers are from OpenRGB's EVisionV2 keyboard notes, which list 320F:5055.
 - The Ronin TKL is assumed to share 0x320F:0x5055. `kursor-probe list` confirms it.
 
 ## Try it

@@ -2,9 +2,12 @@ import Foundation
 
 public enum EvoFoxError: Error, CustomStringConvertible {
     case noAck(command: UInt8)
+    case badReply
 
     public var description: String {
         switch self {
+        case .badReply:
+            return "The keyboard sent a reply Kursor did not understand."
         case .noAck(let command):
             return String(format: "The keyboard did not acknowledge command 0x%02X.", command)
         }
@@ -100,6 +103,38 @@ public final class EvoFoxRoninDriver: DeviceDriver, @unchecked Sendable {
             _ = try? send(EvisionProtocol.commit())
             throw error
         }
+    }
+
+    // MARK: Live per-key colour (RAM only)
+
+    /// The number of LED indexes in the keyboard's colour map.
+    public func colorMapSize() throws -> Int {
+        callLock.lock()
+        defer { callLock.unlock() }
+        let reply = try send(EvisionProtocol.readCapabilities())
+        guard let size = EvisionProtocol.parseCapabilities(reply: reply) else { throw EvoFoxError.badReply }
+        return size
+    }
+
+    /// Shows one frame of per-key colour. `colors[i]` is LED index i
+    /// (see `EvisionProtocol.ledIndex(column:row:)`).
+    public func showDirect(_ colors: [RGBColor], mapSize: Int) throws {
+        callLock.lock()
+        defer { callLock.unlock() }
+        for packet in EvisionProtocol.directColorPackets(colors, mapSize: mapSize) { try send(packet) }
+    }
+
+    public func keepDirectAlive() throws {
+        callLock.lock()
+        defer { callLock.unlock() }
+        try send(EvisionProtocol.directKeepAlive())
+    }
+
+    /// Hands the lights back to the keyboard's stored effect.
+    public func endDirect() throws {
+        callLock.lock()
+        defer { callLock.unlock() }
+        try send(EvisionProtocol.endDirect())
     }
 
     // MARK: Lighting

@@ -34,6 +34,14 @@ final class AppModel: ObservableObject {
     /// True while the mouse lights follow the sound frame by frame.
     private var mouseFollowsSound = false
     private var mouseLiveBusy = false
+    /// Live per-key colour on the keyboard (RAM only), while a sound style is active.
+    private var keyboardFollowsSound = false
+    private var keyVisualizer: KeyboardVisualizer?
+    private var keysBusy = false
+    private var keysLastSent = Date.distantPast
+    private var keysKeepAlive: Timer?
+    /// Live colours have their own queue so the mouse and keyboard streams do not wait on each other.
+    private let liveKeys = DispatchQueue(label: "kursor.live-keys")
 
     private let store = ProfileStore()
     private var mouse: G502Driver?
@@ -59,7 +67,10 @@ final class AppModel: ObservableObject {
         refreshDevices()
         watchForPlugAndUnplug()
         watchFrontApp()
-        sound.onColor = { [weak self] color in self?.showLiveMouseColor(color) }
+        sound.onFrame = { [weak self] levels, color in
+            self?.showLiveMouseColor(color)
+            self?.showLiveKeys(levels)
+        }
         syncSound()
     }
 
@@ -104,9 +115,69 @@ final class AppModel: ObservableObject {
         if let profile = activeProfile, case .soundReactive(let style) = profile.keyboard.lighting {
             sound.configure(style: style, brightness: profile.keyboard.brightness)
             mouseFollowsSound = profile.mouse.lighting == .matchKeyboard
+            startLiveKeys(style: style, brightness: profile.keyboard.brightness)
         } else {
             sound.configure(style: nil, brightness: 1)
             mouseFollowsSound = false
+            stopLiveKeys()
+        }
+    }
+
+    /// Puts the keyboard in live mode: Kursor sets each key's colour per frame, in RAM only.
+    private func startLiveKeys(style: SoundStyle, brightness: Double) {
+        keyboardFollowsSound = true
+        if keyVisualizer != nil {
+            keyVisualizer?.style = style
+            keyVisualizer?.brightness = brightness
+            return
+        }
+        guard let keyboard else { return }
+        liveKeys.async { [weak self] in
+            let size = (try? keyboard.colorMapSize()) ?? 0
+            Task { @MainActor in
+                guard let self, self.keyboardFollowsSound, size > 0 else { return }
+                self.keyVisualizer = KeyboardVisualizer(mapSize: size, style: style, brightness: brightness)
+            }
+        }
+        // The keyboard leaves live mode about a second after the last update; during quiet
+        // passages (no new frames) keep it there.
+        keysKeepAlive?.invalidate()
+        keysKeepAlive = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.keepLiveKeysAlive() }
+        }
+    }
+
+    private func stopLiveKeys() {
+        guard keyboardFollowsSound else { return }
+        keyboardFollowsSound = false
+        keyVisualizer = nil
+        keysKeepAlive?.invalidate()
+        keysKeepAlive = nil
+        if let keyboard { liveKeys.async { try? keyboard.endDirect() } }
+    }
+
+    private func showLiveKeys(_ levels: SoundLevels) {
+        guard keyboardFollowsSound, let keyboard, var visualizer = keyVisualizer else { return }
+        let colors = visualizer.frame(levels)   // advance falling notes even when a frame is skipped
+        keyVisualizer = visualizer
+        guard !keysBusy else { return }
+        keysBusy = true
+        keysLastSent = Date()
+        let size = visualizer.mapSize
+        liveKeys.async { [weak self] in
+            try? keyboard.showDirect(colors, mapSize: size)
+            Task { @MainActor in self?.keysBusy = false }
+        }
+    }
+
+    private func keepLiveKeysAlive() {
+        guard keyboardFollowsSound, !keysBusy, let keyboard, keyVisualizer != nil,
+              Date().timeIntervalSince(keysLastSent) > 0.25 else { return }
+        if keyVisualizer?.style == .spectrum || keyVisualizer?.style == .ripple {
+            showLiveKeys(.silent)   // lets notes and ripples finish falling
+        } else {
+            keysLastSent = Date()
+            liveKeys.async { try? keyboard.keepDirectAlive() }
         }
     }
 
@@ -180,7 +251,13 @@ final class AppModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.mouse = mouse
+                let keyboardChanged = self.keyboard !== keyboard
                 self.keyboard = keyboard
+                if keyboardChanged, self.keyboardFollowsSound {
+                    // A newly opened keyboard needs live mode set up again.
+                    self.keyVisualizer = nil
+                    self.syncSound()
+                }
                 if let capability { self.dpiCapability = capability }
                 self.setStatus(.mouse, name: mouse?.displayName ?? "Logitech G502", connected: mouse != nil,
                                detail: mouse != nil ? "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")"

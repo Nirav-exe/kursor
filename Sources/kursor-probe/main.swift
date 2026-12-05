@@ -45,6 +45,7 @@ func usage() -> Never {
       kursor-probe keyboard info | modes | off
       kursor-probe keyboard color <RRGGBB> [brightness 0-4]
       kursor-probe keyboard mode <name> [brightness 0-4] [speed 0-4]
+      kursor-probe keyboard caps | direct [RRGGBB | walk]   (live per-key colour, RAM only)
       kursor-probe sound [pulse | spectrum | ripple] [seconds]   (mouse lights follow the Mac's audio)
     """)
     exit(2)
@@ -193,6 +194,31 @@ func keyboard(_ args: [String]) {
             else { usage() }
             try driver.setLighting(.init(mode: mode, brightness: level(2, 4), speed: level(3, 2)))
             print("Keyboard effect set to \(mode.displayName).")
+        case "caps":
+            print("Colour map size: \(try driver.colorMapSize()) LED indexes")
+        case "direct":
+            // Live colour test: one colour on every key, or "walk" lights one column at a time.
+            let size = try driver.colorMapSize()
+            let columns = size / EvisionProtocol.rowsPerColumn
+            if args.count >= 2, args[1] == "walk" {
+                for column in 0..<columns {
+                    var colors = [KursorCore.RGBColor](repeating: .init(red: 0, green: 0, blue: 0), count: size)
+                    for row in 0..<EvisionProtocol.keyRows {
+                        colors[EvisionProtocol.ledIndex(column: column, row: row)] = .init(red: 0, green: 200, blue: 255)
+                    }
+                    try driver.showDirect(colors, mapSize: size)
+                    print("column \(column)")
+                    Thread.sleep(forTimeInterval: 0.5)
+                }
+            } else {
+                let color = args.count >= 2 ? KursorCore.RGBColor(hex: args[1]) ?? .red : .red
+                let start = Date()
+                try driver.showDirect([KursorCore.RGBColor](repeating: color, count: size), mapSize: size)
+                print("Sent \(size) LEDs in \(Int(Date().timeIntervalSince(start) * 1000)) ms; holding 3 s")
+                for _ in 0..<15 { Thread.sleep(forTimeInterval: 0.2); try driver.keepDirectAlive() }
+            }
+            try driver.endDirect()
+            print("Live mode ended; the keyboard is back on its own effect.")
         case "off":
             try driver.setLighting(.init(mode: .off, brightness: 0))
             print("Keyboard lights off.")
@@ -211,14 +237,23 @@ func sound(_ args: [String]) {
     let mouse: G502Driver?
     do { mouse = try G502Driver.connect() } catch { mouse = nil; print("Mouse not opened: \(error)") }
     do { try mouse?.prepareLiveLighting() } catch { print("Mouse lights not ready: \(error)") }
+    var keyboard: EvoFoxRoninDriver?
+    var visualizer: KeyboardVisualizer?
+    do {
+        keyboard = try EvoFoxRoninDriver.connect()
+        if let size = try keyboard?.colorMapSize() { visualizer = KeyboardVisualizer(mapSize: size, style: style) }
+    } catch { print("Keyboard live mode not ready: \(error)") }
 
     final class State: @unchecked Sendable {
         var analyser: SoundAnalyser?
         var engine: SoundLightingEngine
-        var frames = 0, beats = 0, busy = false
+        var visualizer: KeyboardVisualizer?
+        var frames = 0, beats = 0, busy = false, keyboardBusy = false
         init(_ style: SoundStyle) { engine = SoundLightingEngine(style: style) }
     }
     let state = State(style)
+    state.visualizer = visualizer
+    let keyboardQueue = DispatchQueue(label: "probe.keyboard")
     let hardware = DispatchQueue(label: "probe.hardware")
     let tap = SystemAudioTap { samples, rate in
         if state.analyser?.sampleRate != rate { state.analyser = SoundAnalyser(sampleRate: rate) }
@@ -229,6 +264,15 @@ func sound(_ args: [String]) {
         if state.frames % 12 == 0 {
             func bar(_ v: Float) -> String { String(repeating: "#", count: Int(v * 10)).padding(toLength: 10, withPad: " ", startingAt: 0) }
             print("bass \(bar(levels.bass)) mid \(bar(levels.mid)) treble \(bar(levels.treble)) beats \(state.beats) \(color.hex)")
+        }
+        if let keyboard, var v = state.visualizer, !state.keyboardBusy {
+            let keys = v.frame(levels)
+            state.visualizer = v
+            state.keyboardBusy = true
+            keyboardQueue.async {
+                try? keyboard.showDirect(keys, mapSize: v.mapSize)
+                state.keyboardBusy = false
+            }
         }
         guard let mouse, !state.busy else { return }
         state.busy = true
@@ -241,6 +285,8 @@ func sound(_ args: [String]) {
     print("Listening for \(Int(seconds)) s in \(style.rawValue) style. Play some music.")
     Thread.sleep(forTimeInterval: seconds)
     tap.stop()
+    keyboardQueue.sync {}
+    try? keyboard?.endDirect()
     print("Done: \(state.frames) frames, \(state.beats) beats.")
 }
 

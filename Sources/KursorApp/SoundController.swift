@@ -18,8 +18,8 @@ final class SoundController: ObservableObject {
     /// so no SwiftUI work happens while the window is closed.
     var meterVisible = false
 
-    /// Called with each frame's colour when it changes (up to about 40 a second).
-    var onColor: ((KursorCore.RGBColor) -> Void)?
+    /// Called with each frame's levels and colour when they change (up to about 40 a second).
+    var onFrame: ((SoundLevels, KursorCore.RGBColor) -> Void)?
 
     private var tap: SystemAudioTap?
     private let pipeline = Pipeline()
@@ -55,7 +55,7 @@ final class SoundController: ObservableObject {
 
     private func received(_ levels: SoundLevels, _ color: KursorCore.RGBColor) {
         guard tap != nil else { return }
-        onColor?(color)
+        onFrame?(levels, color)
         guard meterVisible else { return }
         frame += 1
         if frame % 3 == 0 || levels.beat {   // about 13 updates a second is plenty for the meter

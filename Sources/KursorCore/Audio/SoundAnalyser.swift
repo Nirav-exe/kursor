@@ -10,13 +10,17 @@ public struct SoundLevels: Equatable, Sendable {
     public var loudness: Float
     /// True on the frame a kick or other bass hit starts.
     public var beat: Bool
+    /// Finer bands, low to high (log-spaced, 40 Hz to 16 kHz), each 0...1. Drives the
+    /// keyboard's equaliser columns.
+    public var spectrum: [Float]
 
-    public init(bass: Float, mid: Float, treble: Float, loudness: Float, beat: Bool) {
+    public init(bass: Float, mid: Float, treble: Float, loudness: Float, beat: Bool, spectrum: [Float] = []) {
         self.bass = bass
         self.mid = mid
         self.treble = treble
         self.loudness = loudness
         self.beat = beat
+        self.spectrum = spectrum
     }
 
     public static let silent = SoundLevels(bass: 0, mid: 0, treble: 0, loudness: 0, beat: false)
@@ -44,6 +48,11 @@ public final class SoundAnalyser {
     private var imag: [Float]
     private var power: [Float]
     private let bandBins: [ClosedRange<Int>]
+    /// Number of fine spectrum bands.
+    public static let spectrumBands = 16
+    private let spectrumBins: [ClosedRange<Int>]
+    private var spectrumPeaks = [Float](repeating: 0.02, count: SoundAnalyser.spectrumBands)
+    private var spectrumSmoothed = [Float](repeating: 0, count: SoundAnalyser.spectrumBands)
     private var peaks: [Float] = [0.02, 0.02, 0.02]
     private var smoothed: [Float] = [0, 0, 0]
     private var loudnessPeak: Float = 0.01
@@ -68,6 +77,14 @@ public final class SoundAnalyser {
         bandBins = Self.bands.map { band in
             let lo = max(1, Int((band.low / binWidth).rounded(.down)))
             let hi = max(lo, min(half - 1, Int((band.high / binWidth).rounded(.up))))
+            return lo...hi
+        }
+        let top = min(16_000, sampleRate / 2 * 0.95)
+        spectrumBins = (0..<Self.spectrumBands).map { i in
+            let low = 40 * pow(top / 40, Double(i) / Double(Self.spectrumBands))
+            let high = 40 * pow(top / 40, Double(i + 1) / Double(Self.spectrumBands))
+            let lo = max(1, Int((low / binWidth).rounded(.down)))
+            let hi = max(lo, min(half - 1, Int((high / binWidth).rounded(.down))))
             return lo...hi
         }
     }
@@ -120,12 +137,24 @@ public final class SoundAnalyser {
             }
         }
         let fullScale = Float(frameSize) / 2   // zrip doubles; Hann halves
-        return bandBins.map { bins in
-            var sum: Float = 0
-            power.withUnsafeBufferPointer { p in
-                vDSP_sve(p.baseAddress! + bins.lowerBound, 1, &sum, vDSP_Length(bins.count))
-            }
-            return sqrt(sum) / fullScale
+        return bandBins.map { amplitude(of: $0, fullScale: fullScale) }
+    }
+
+    private func amplitude(of bins: ClosedRange<Int>, fullScale: Float) -> Float {
+        var sum: Float = 0
+        power.withUnsafeBufferPointer { p in
+            vDSP_sve(p.baseAddress! + bins.lowerBound, 1, &sum, vDSP_Length(bins.count))
+        }
+        return sqrt(sum) / fullScale
+    }
+
+    /// Fine bands from the FFT already in `power`, scaled like the main bands.
+    private func updateSpectrum() {
+        let fullScale = Float(frameSize) / 2
+        for i in spectrumBins.indices {
+            let a = amplitude(of: spectrumBins[i], fullScale: fullScale)
+            spectrumPeaks[i] = max(a, max(spectrumPeaks[i] * 0.997, 0.02))
+            spectrumSmoothed[i] = Self.smooth(spectrumSmoothed[i], toward: min(a / spectrumPeaks[i], 1))
         }
     }
 
@@ -136,11 +165,15 @@ public final class SoundAnalyser {
             for i in smoothed.indices { smoothed[i] *= 0.75 }
             loudnessSmoothed *= 0.75
             bassAverage *= 0.95
+            for i in spectrumSmoothed.indices { spectrumSmoothed[i] *= 0.75; if spectrumSmoothed[i] < 0.001 { spectrumSmoothed[i] = 0 } }
+            for i in smoothed.indices where smoothed[i] < 0.001 { smoothed[i] = 0 }
+            if loudnessSmoothed < 0.001 { loudnessSmoothed = 0 }
             return SoundLevels(bass: smoothed[0], mid: smoothed[1], treble: smoothed[2],
-                               loudness: loudnessSmoothed, beat: false)
+                               loudness: loudnessSmoothed, beat: false, spectrum: spectrumSmoothed)
         }
 
         let amplitudes = bandAmplitudes()
+        updateSpectrum()
         for i in amplitudes.indices {
             // Peaks fall slowly (about half in 5 s) so the scale follows the song's volume.
             peaks[i] = max(amplitudes[i], max(peaks[i] * 0.997, 0.02))
@@ -160,7 +193,7 @@ public final class SoundAnalyser {
         }
 
         return SoundLevels(bass: smoothed[0], mid: smoothed[1], treble: smoothed[2],
-                           loudness: loudnessSmoothed, beat: beat)
+                           loudness: loudnessSmoothed, beat: beat, spectrum: spectrumSmoothed)
     }
 
     /// Rises fast, falls slower, so lights snap on and fade out.

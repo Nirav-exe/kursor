@@ -18,8 +18,13 @@ public enum EvisionProtocol {
     public enum Command: UInt8, Sendable {
         case begin = 0x01
         case commit = 0x02
+        case readCapabilities = 0x03
         case readChunk = 0x05
         case writeChunk = 0x06
+        /// Live per-key colours, held in RAM (nothing is written to the keyboard's memory).
+        case directColors = 0x12
+        /// Leaves live colours; the keyboard goes back to its stored effect.
+        case endDirect = 0x13
     }
 
     /// Onboard lighting effects (firmware register IDs).
@@ -128,6 +133,50 @@ public enum EvisionProtocol {
         let color = p[5] == 1 ? nil : RGBColor(red: p[6], green: p[7], blue: p[8])
         return Lighting(mode: mode, brightness: Int(p[2]), speed: 4 - Int(min(p[3], 4)), color: color)
     }
+
+    // MARK: Direct (live) per-key colour
+    //
+    // Command facts from OpenRGB's EVisionV2 controller notes (which lists 320F:5055):
+    // read capabilities (0x03) answers AA 55 … with the colour-map size at byte 5;
+    // 0x12 writes 3 bytes (R, G, B) per LED index at offset index × 3, up to 56 bytes a packet;
+    // the keyboard leaves live mode about a second after the last 0x12 unless it is refreshed,
+    // and 0x13 ends live mode. LED index = column × 8 + row (rows 0…5, top to bottom);
+    // index 6 is never a key, so a 1-byte write there keeps live mode alive.
+
+    public static let directChunk = packetSize - 8
+    public static let rowsPerColumn = 8
+    public static let keyRows = 6
+    static let blankIndex = 6
+
+    public static func readCapabilities() -> [UInt8] { packet(.readCapabilities, length: 7) }
+
+    /// The size of the colour map (number of LED indexes), or nil if the reply is not valid.
+    public static func parseCapabilities(reply: [UInt8]) -> Int? {
+        guard reply.count >= 15, reply[0] == reportID, reply[3] == Command.readCapabilities.rawValue,
+              reply[8] == 0xAA, reply[9] == 0x55, reply[13] > 0 else { return nil }
+        return Int(reply[13])
+    }
+
+    public static func ledIndex(column: Int, row: Int) -> Int { column * rowsPerColumn + row }
+
+    /// Packets that set every LED: `colors[i]` is LED index i (missing ones are off).
+    public static func directColorPackets(_ colors: [RGBColor], mapSize: Int) -> [[UInt8]] {
+        var bytes = [UInt8](repeating: 0, count: mapSize * 3)
+        for (i, c) in colors.prefix(mapSize).enumerated() {
+            bytes[i * 3] = c.red; bytes[i * 3 + 1] = c.green; bytes[i * 3 + 2] = c.blue
+        }
+        return stride(from: 0, to: bytes.count, by: directChunk).map { start in
+            let chunk = Array(bytes[start..<min(start + directChunk, bytes.count)])
+            return packet(.directColors, length: UInt8(chunk.count), offset: UInt16(start), payload: chunk)
+        }
+    }
+
+    /// Keeps live mode on without changing any key.
+    public static func directKeepAlive() -> [UInt8] {
+        packet(.directColors, length: 1, offset: UInt16(blankIndex * 3), payload: [0])
+    }
+
+    public static func endDirect() -> [UInt8] { packet(.endDirect) }
 
     /// True when `reply` acknowledges `command`.
     public static func isAck(_ reply: [UInt8], for command: UInt8) -> Bool {

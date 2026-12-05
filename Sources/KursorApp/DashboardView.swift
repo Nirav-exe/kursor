@@ -163,7 +163,7 @@ struct ProfileEditor: View {
                     ForEach(SoundStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                 }
                 SoundMeterView(sound: model.sound, isActiveProfile: profile.id == model.activeProfileID)
-                Text("Kursor listens to your Mac's audio output only while this mode is on. Nothing is recorded or saved. The keyboard plays its own spectrum effect; a mouse set to Match keyboard follows the music live.")
+                Text("Kursor listens to your Mac's audio output only while this mode is on. Nothing is recorded or saved. Spectrum: bass to treble from left to right, bars rising with the music. Pulse: the whole keyboard brightens with the volume. Ripple: beats send rings of colour outward. A mouse set to Match keyboard follows along. Live colours are never saved to the keyboard.")
                     .font(.caption).foregroundStyle(.secondary)
             default:
                 EmptyView()
