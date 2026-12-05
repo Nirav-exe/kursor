@@ -31,3 +31,10 @@ final class ColorLEDEffectsTests: XCTestCase {
         XCTAssertEqual(G502Driver.effect(for: mouse, keyboard: KeyboardSettings(lighting: .wave(speed: 3), brightness: 1)), .cycle(intensity: 100))
     }
 }
+
+final class ColorLEDSoftwareControlTests: XCTestCase {
+    func testSoftwareControlParams() {
+        XCTAssertEqual(ColorLEDEffects.setSoftwareControlParams(true), [0x01])
+        XCTAssertEqual(ColorLEDEffects.setSoftwareControlParams(false), [0x00])
+    }
+}

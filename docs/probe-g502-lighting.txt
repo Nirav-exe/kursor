@@ -54,6 +54,7 @@ Mouse lights set: fixed(KursorCore.RGBColor(red: 0, green: 255, blue: 0))
 User: "gotcha i have to manually change the dpi using the button it given,
 although the color on the strip is changing. it worked fine i was getting confused"
 
-Result: the DPI strip does take the colour. The number of lit LEDs shows the
-DPI level and changes with the mouse's DPI buttons. Kursor does not need the
-software-control switch, so the code does not set it.
+Result: under software control the DPI strip takes the colour as well as the
+logo. The number of lit LEDs still shows the DPI level and changes with the
+mouse's DPI buttons. G502Driver.setLighting now turns software control on
+(0x8070 function 8, param 01, RAM only) before setting the zones.

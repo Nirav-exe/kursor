@@ -70,6 +70,17 @@ public struct ColorLEDEffects: Sendable {
         try channel.call(featureIndex: index, function: 0x3, params: params)
     }
 
+    /// Hands the lights to software (on) or back to the mouse's firmware (off).
+    /// setSWControl = function 8; changes RAM only. Read back with function 7.
+    public func setSoftwareControl(_ on: Bool) throws {
+        try channel.call(featureIndex: index, function: 0x8, params: Self.setSoftwareControlParams(on))
+    }
+
+    /// Pure, so it is unit-tested. Verified on the G502 HERO: `01` turns software control on.
+    public static func setSoftwareControlParams(_ on: Bool) -> [UInt8] {
+        [on ? 0x01 : 0x00]
+    }
+
     /// The effect IDs a zone supports, in effect-index order (getZoneEffectInfo, function 2).
     public func effectIDs(zone: UInt8) throws -> [UInt16] {
         let count = try zones().first { $0.index == zone }?.effectCount ?? 0

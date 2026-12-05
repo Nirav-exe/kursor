@@ -70,6 +70,7 @@ public final class G502Driver: DeviceDriver, @unchecked Sendable {
     public func setLighting(_ effect: ColorLEDEffects.Effect) throws {
         let leds = try ColorLEDEffects(channel: channel)
         try takeHostControl()
+        try leds.setSoftwareControl(true)
         for zone in try leds.zones() {
             try leds.set(effect, zone: zone.index)
         }
