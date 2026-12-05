@@ -630,7 +630,6 @@ struct SoundMeterView: View {
                         .frame(width: 28, height: 28)
                         .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 1))
                         .scaleEffect(sound.meter.levels.beat ? 1.25 : 1)
-                        .animation(.spring(duration: 0.2), value: sound.meter.levels.beat)
                         .help("The colour the mouse is showing")
                 }
                 .padding(12)
@@ -652,7 +651,6 @@ struct SoundMeterView: View {
                 Capsule().fill(color).frame(height: max(6, CGFloat(value) * 60))
             }
             .frame(width: 18, height: 60)
-            .animation(.easeOut(duration: 0.08), value: value)
             Text(name).font(.system(.caption2, design: .rounded))
         }
     }

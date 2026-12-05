@@ -34,6 +34,8 @@ final class AppModel: ObservableObject {
     /// True while the mouse lights follow the sound frame by frame.
     private var mouseFollowsSound = false
     private var mouseLiveBusy = false
+    private var mouseLastSent = Date.distantPast
+    private var mouseLastColor: KursorCore.RGBColor?
     /// Live per-key colour on the keyboard (RAM only), while a sound style is active.
     private var keyboardFollowsSound = false
     private var keyVisualizer: KeyboardVisualizer?
@@ -160,13 +162,15 @@ final class AppModel: ObservableObject {
         guard keyboardFollowsSound, let keyboard, var visualizer = keyVisualizer else { return }
         let colors = visualizer.frame(levels)   // advance falling notes even when a frame is skipped
         keyVisualizer = visualizer
-        guard !keysBusy else { return }
+        // 25 frames a second looks smooth on keys and halves the USB traffic of sending every frame.
+        let now = Date()
+        guard !keysBusy, now.timeIntervalSince(keysLastSent) >= 1.0 / 25 else { return }
         keysBusy = true
-        keysLastSent = Date()
+        keysLastSent = now
         let size = visualizer.mapSize
         liveKeys.async { [weak self] in
             try? keyboard.showDirect(colors, mapSize: size)
-            Task { @MainActor in self?.keysBusy = false }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.keysBusy = false } }
         }
     }
 
@@ -183,11 +187,15 @@ final class AppModel: ObservableObject {
 
     /// Sends one frame of colour to the mouse, skipping frames while the last is still being sent.
     private func showLiveMouseColor(_ color: KursorCore.RGBColor) {
-        guard mouseFollowsSound, !mouseLiveBusy, let mouse else { return }
+        let now = Date()
+        guard mouseFollowsSound, !mouseLiveBusy, let mouse, now.timeIntervalSince(mouseLastSent) >= 1.0 / 20,
+              color != mouseLastColor else { return }
         mouseLiveBusy = true
+        mouseLastSent = now
+        mouseLastColor = color
         hardware.async { [weak self] in
             try? mouse.showLive(color)
-            Task { @MainActor in self?.mouseLiveBusy = false }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.mouseLiveBusy = false } }
         }
     }
 

@@ -33,7 +33,7 @@ final class SoundController: ObservableObject {
         let pipeline = self.pipeline
         let tap = SystemAudioTap { [weak self] samples, rate in
             guard let (levels, color) = pipeline.process(samples, sampleRate: rate) else { return }
-            Task { @MainActor in self?.received(levels, color) }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.received(levels, color) } }
         }
         do {
             try tap.start()
