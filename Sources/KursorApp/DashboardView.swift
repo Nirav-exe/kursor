@@ -28,7 +28,7 @@ struct DashboardView: View {
                     Label("Privacy", systemImage: "lock.shield").tag(SidebarItem.privacy)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 220)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
             .toolbar {
                 ToolbarItem {
                     Button { model.addProfile() } label: { Label("New Profile", systemImage: "plus") }
@@ -47,6 +47,8 @@ struct DashboardView: View {
             case nil:
                 ContentUnavailableView("Pick a profile", systemImage: "keyboard",
                                        description: Text("Each profile sets your keyboard and mouse together."))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(GlassBackdrop())
             }
         }
         .onAppear {
@@ -67,98 +69,190 @@ struct ProfileEditor: View {
     }
 
     var body: some View {
-        Form {
-            Section("Profile") {
-                TextField("Name", text: $profile.name)
-                TextField("Menu bar symbol (SF Symbol name)", text: $profile.symbol)
-            }
-
-            Section("Keyboard lighting") {
-                Picker("Mode", selection: lightingChoice) {
-                    ForEach(LightingChoice.allCases) { Text($0.rawValue).tag($0) }
-                }
-                switch profile.keyboard.lighting {
-                case .staticColor(let color):
-                    ColorPicker("Colour", selection: colorBinding(color) { profile.keyboard.lighting = .staticColor($0) },
-                                supportsOpacity: false)
-                case .wave(let speed):
-                    Stepper("Speed \(speed)", value: Binding(
-                        get: { speed }, set: { profile.keyboard.lighting = .wave(speed: $0) }), in: 1...5)
-                case .soundReactive(let style):
-                    Picker("Style", selection: Binding(
-                        get: { style }, set: { profile.keyboard.lighting = .soundReactive($0) })) {
-                        ForEach(SoundStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+        ScrollView {
+            GlassGroup {
+                VStack(alignment: .leading, spacing: Theme.gap) {
+                    DeviceStrip()
+                    profileCard
+                    HStack(alignment: .top, spacing: Theme.gap) {
+                        keyboardCard
+                        mouseLightingCard
                     }
-                    Text("Kursor listens to your Mac's audio output only while this mode is on. Nothing is recorded or saved.")
-                        .font(.caption).foregroundStyle(.secondary)
-                default:
-                    EmptyView()
+                    dpiCard
+                    autoSwitchCard
+                    actions
                 }
-                Slider(value: $profile.keyboard.brightness, in: 0...1) { Text("Brightness") }
-            }
-
-            Section("Mouse lighting") {
-                Picker("Mode", selection: mouseLightingChoice) {
-                    ForEach(MouseLightingChoice.allCases) { Text($0.rawValue).tag($0) }
-                }
-                switch profile.mouse.lighting {
-                case .staticColor(let color):
-                    ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .staticColor($0) },
-                                supportsOpacity: false)
-                case .breathing(let color):
-                    ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .breathing($0) },
-                                supportsOpacity: false)
-                default:
-                    EmptyView()
-                }
-            }
-
-            Section("Mouse DPI") {
-                ForEach(profile.mouse.dpiLevels.indices, id: \.self) { index in
-                    HStack {
-                        Stepper("Level \(index + 1): \(profile.mouse.dpiLevels[index]) DPI",
-                                value: $profile.mouse.dpiLevels[index], in: 100...25600, step: 50)
-                        Button {
-                            profile.mouse.activeDPIIndex = index
-                        } label: {
-                            Image(systemName: index == profile.mouse.activeDPIIndex ? "largecircle.fill.circle" : "circle")
-                        }
-                        .buttonStyle(.plain)
-                        .help("Use this level when the profile is active")
-                    }
-                }
-                HStack {
-                    Button("Add level") { profile.mouse.dpiLevels.append(profile.mouse.dpiLevels.last ?? 800) }
-                    Button("Remove last") {
-                        guard profile.mouse.dpiLevels.count > 1 else { return }
-                        profile.mouse.dpiLevels.removeLast()
-                        profile.mouse.activeDPIIndex = min(profile.mouse.activeDPIIndex, profile.mouse.dpiLevels.count - 1)
-                    }
-                }
-            }
-
-            Section("Auto-switch") {
-                TextField("App bundle IDs, comma separated", text: Binding(
-                    get: { profile.autoActivateBundleIDs.joined(separator: ", ") },
-                    set: { profile.autoActivateBundleIDs = $0.split(separator: ",")
-                        .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
-            }
-
-            Section {
-                HStack {
-                    Button("Delete Profile", role: .destructive) { model.delete(profile) }
-                    Spacer()
-                    Button("Save") { model.update(profile) }
-                    Button("Save and Activate") {
-                        model.update(profile)
-                        if profile.id != model.activeProfileID { model.activate(profile) }
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
+                .padding(Theme.pagePadding)
             }
         }
-        .formStyle(.grouped)
+        .background(GlassBackdrop())
+        .tint(Theme.mint)
         .navigationTitle(profile.name)
+    }
+
+    // MARK: Cards
+
+    private var profileCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardHeader(title: "Profile", symbol: profile.symbol)
+            TextField("Name", text: $profile.name)
+            TextField("Menu bar symbol (SF Symbol name)", text: $profile.symbol)
+        }
+        .textFieldStyle(.roundedBorder)
+        .glassCard()
+    }
+
+    private var keyboardCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                CardHeader(title: "Keyboard", symbol: "keyboard")
+                Spacer()
+                LightSwatch(fill: keyboardSwatch)
+                    .accessibilityLabel("Keyboard lighting preview")
+            }
+            Picker("Mode", selection: lightingChoice) {
+                ForEach(LightingChoice.allCases) { Text($0.rawValue).tag($0) }
+            }
+            switch profile.keyboard.lighting {
+            case .staticColor(let color):
+                ColorPicker("Colour", selection: colorBinding(color) { profile.keyboard.lighting = .staticColor($0) },
+                            supportsOpacity: false)
+            case .wave(let speed):
+                Stepper("Speed \(speed)", value: Binding(
+                    get: { speed }, set: { profile.keyboard.lighting = .wave(speed: $0) }), in: 1...5)
+            case .soundReactive(let style):
+                Picker("Style", selection: Binding(
+                    get: { style }, set: { profile.keyboard.lighting = .soundReactive($0) })) {
+                    ForEach(SoundStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                }
+                Text("Kursor listens to your Mac's audio output only while this mode is on. Nothing is recorded or saved.")
+                    .font(.caption).foregroundStyle(.secondary)
+            default:
+                EmptyView()
+            }
+            LabeledContent("Brightness") {
+                Slider(value: $profile.keyboard.brightness, in: 0...1) { Text("Brightness") }
+                    .labelsHidden()
+            }
+        }
+        .glassCard()
+    }
+
+    private var mouseLightingCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                CardHeader(title: "Mouse lighting", symbol: "computermouse")
+                Spacer()
+                LightSwatch(fill: mouseSwatch)
+                    .accessibilityLabel("Mouse lighting preview")
+            }
+            Picker("Mode", selection: mouseLightingChoice) {
+                ForEach(MouseLightingChoice.allCases) { Text($0.rawValue).tag($0) }
+            }
+            switch profile.mouse.lighting {
+            case .staticColor(let color):
+                ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .staticColor($0) },
+                            supportsOpacity: false)
+            case .breathing(let color):
+                ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .breathing($0) },
+                            supportsOpacity: false)
+            default:
+                EmptyView()
+            }
+            Text("Logo and DPI strip. The number of lit DPI LEDs still shows the DPI level.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .glassCard()
+    }
+
+    private var dpiCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: "Mouse DPI", symbol: "gauge.with.dots.needle.50percent")
+            HStack(spacing: 8) {
+                ForEach(profile.mouse.dpiLevels.indices, id: \.self) { index in
+                    let active = index == profile.mouse.activeDPIIndex
+                    Button {
+                        profile.mouse.activeDPIIndex = index
+                    } label: {
+                        VStack(spacing: 2) {
+                            Text("\(profile.mouse.dpiLevels[index])")
+                                .font(.system(.body, design: .rounded).weight(.semibold))
+                            Text("Level \(index + 1)").font(.system(.caption2, design: .monospaced))
+                        }
+                        .padding(.horizontal, 6)
+                    }
+                    .glassButton(prominent: active)
+                    .buttonBorderShape(.capsule)
+                    .help("Use this level when the profile is active")
+                    .accessibilityLabel("Level \(index + 1), \(profile.mouse.dpiLevels[index]) DPI")
+                    .accessibilityAddTraits(active ? .isSelected : [])
+                }
+            }
+            if profile.mouse.dpiLevels.indices.contains(profile.mouse.activeDPIIndex) {
+                Stepper("Level \(profile.mouse.activeDPIIndex + 1): \(profile.mouse.dpiLevels[profile.mouse.activeDPIIndex]) DPI",
+                        value: $profile.mouse.dpiLevels[profile.mouse.activeDPIIndex], in: 100...25600, step: 50)
+            }
+            HStack {
+                Button("Add level") { profile.mouse.dpiLevels.append(profile.mouse.dpiLevels.last ?? 800) }
+                Button("Remove last") {
+                    guard profile.mouse.dpiLevels.count > 1 else { return }
+                    profile.mouse.dpiLevels.removeLast()
+                    profile.mouse.activeDPIIndex = min(profile.mouse.activeDPIIndex, profile.mouse.dpiLevels.count - 1)
+                }
+            }
+            .glassButton()
+            .buttonBorderShape(.capsule)
+        }
+        .glassCard()
+    }
+
+    private var autoSwitchCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardHeader(title: "Auto-switch", symbol: "app.badge.checkmark")
+            TextField("App bundle IDs, comma separated", text: Binding(
+                get: { profile.autoActivateBundleIDs.joined(separator: ", ") },
+                set: { profile.autoActivateBundleIDs = $0.split(separator: ",")
+                    .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }))
+                .textFieldStyle(.roundedBorder)
+        }
+        .glassCard()
+    }
+
+    private var actions: some View {
+        HStack {
+            Button("Delete Profile", role: .destructive) { model.delete(profile) }
+                .glassButton()
+            Spacer()
+            Button("Save") { model.update(profile) }
+                .glassButton()
+            Button("Save and Activate") {
+                model.update(profile)
+                if profile.id != model.activeProfileID { model.activate(profile) }
+            }
+            .glassButton(prominent: true)
+        }
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+
+    // MARK: Swatches
+
+    private var keyboardSwatch: AnyShapeStyle {
+        switch profile.keyboard.lighting {
+        case .off: return AnyShapeStyle(Color.gray.opacity(0.3))
+        case .staticColor(let c):
+            return AnyShapeStyle(c.swiftUIColor.opacity(0.35 + 0.65 * profile.keyboard.brightness))
+        case .wave, .soundReactive, .onboardEffect: return AnyShapeStyle(LightSwatch.rainbow)
+        }
+    }
+
+    private var mouseSwatch: AnyShapeStyle {
+        switch profile.mouse.lighting {
+        case .off: return AnyShapeStyle(Color.gray.opacity(0.3))
+        case .staticColor(let c), .breathing(let c): return AnyShapeStyle(c.swiftUIColor)
+        case .colorCycle: return AnyShapeStyle(LightSwatch.rainbow)
+        case .matchKeyboard: return keyboardSwatch
+        }
     }
 
     private enum MouseLightingChoice: String, CaseIterable, Identifiable {
@@ -217,40 +311,98 @@ struct ProfileEditor: View {
 
 // MARK: - Devices and privacy
 
+/// One glass pill per device with a live dot, shown above every profile.
+struct DeviceStrip: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(model.devices) { device in
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(device.connected ? Color.green : Color.secondary.opacity(0.4))
+                        .frame(width: 8, height: 8)
+                    Text(device.name).fontWeight(.medium)
+                    Text(device.detail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .glassSurface(in: Capsule())
+                .accessibilityElement(children: .combine)
+            }
+            Spacer()
+            Button { model.refreshDevices() } label: { Label("Scan again", systemImage: "arrow.clockwise") }
+                .glassButton()
+                .buttonBorderShape(.capsule)
+        }
+    }
+}
+
+/// A round preview of the light colour, with a little glow.
+struct LightSwatch: View {
+    static let rainbow = AngularGradient(colors: [.red, .orange, .yellow, .green, .cyan, .blue, .purple, .red],
+                                         center: .center)
+    let fill: AnyShapeStyle
+
+    var body: some View {
+        Circle()
+            .fill(fill)
+            .frame(width: 28, height: 28)
+            .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1))
+            .shadow(color: .white.opacity(0.25), radius: 6)
+    }
+}
+
+extension KursorCore.RGBColor {
+    var swiftUIColor: Color {
+        Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255)
+    }
+}
+
 struct DevicesView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        Form {
-            Section("Connected devices") {
-                ForEach(model.devices) { device in
-                    LabeledContent(device.name) {
-                        Label(device.detail, systemImage: device.connected ? "checkmark.circle.fill" : "xmark.circle")
-                            .foregroundStyle(device.connected ? .green : .secondary)
+        ScrollView {
+            GlassGroup {
+                VStack(alignment: .leading, spacing: Theme.gap) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        CardHeader(title: "Connected devices", symbol: "cable.connector")
+                        ForEach(model.devices) { device in
+                            LabeledContent(device.name) {
+                                Label(device.detail, systemImage: device.connected ? "checkmark.circle.fill" : "xmark.circle")
+                                    .foregroundStyle(device.connected ? .green : .secondary)
+                            }
+                        }
                     }
+                    .glassCard()
+                    Button("Scan again") { model.refreshDevices() }
+                        .glassButton(prominent: true)
+                        .buttonBorderShape(.capsule)
                 }
-            }
-            Section {
-                Button("Scan again") { model.refreshDevices() }
+                .padding(Theme.pagePadding)
             }
         }
-        .formStyle(.grouped)
+        .background(GlassBackdrop())
+        .tint(Theme.mint)
         .navigationTitle("Devices")
     }
 }
 
 struct PrivacyView: View {
     var body: some View {
-        Form {
-            Section("What Kursor can access") {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                CardHeader(title: "What Kursor can access", symbol: "lock.shield")
                 LabeledContent("Internet", value: "Never. Kursor makes no network connections.")
                 LabeledContent("Your keyboard and mouse", value: "Only their lighting and settings interfaces.")
                 LabeledContent("Audio", value: "Only while sound-reactive lighting is on. Never recorded.")
                 LabeledContent("Input Monitoring", value: "Only if you turn on macros or button remapping.")
                 LabeledContent("Your data", value: "Profiles are saved on this Mac in Application Support.")
             }
+            .glassCard()
+            .padding(Theme.pagePadding)
         }
-        .formStyle(.grouped)
+        .background(GlassBackdrop())
         .navigationTitle("Privacy")
     }
 }

@@ -17,7 +17,8 @@ struct KursorApp: App {
         Window("Kursor", id: "dashboard") {
             DashboardView()
                 .environmentObject(model)
-                .frame(minWidth: 820, minHeight: 540)
+                .frame(minWidth: 860, minHeight: 600)
+                .tint(Theme.mint)
         }
         .windowResizability(.contentMinSize)
     }

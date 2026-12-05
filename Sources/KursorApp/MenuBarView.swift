@@ -8,60 +8,68 @@ struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Kursor").font(.headline)
+        GlassGroup(spacing: 10) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Kursor").font(.system(.headline, design: .rounded))
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Profile").font(.caption).foregroundStyle(.secondary)
-                ForEach(model.profiles) { profile in
-                    Button {
-                        model.activate(profile)
-                    } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("PROFILE").font(.system(.caption2, design: .monospaced)).foregroundStyle(.secondary)
+                    ForEach(model.profiles) { profile in
+                        let active = profile.id == model.activeProfileID
+                        Button {
+                            model.activate(profile)
+                        } label: {
+                            HStack {
+                                Image(systemName: profile.symbol).frame(width: 20)
+                                Text(profile.name)
+                                Spacer()
+                                if active { Image(systemName: "checkmark") }
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .contentShape(Capsule())
+                            .glassSurface(in: Capsule(), tint: active ? Theme.mint.opacity(0.45) : nil, interactive: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(active ? .isSelected : [])
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(model.devices) { device in
                         HStack {
-                            Image(systemName: profile.symbol).frame(width: 20)
-                            Text(profile.name)
-                            Spacer()
-                            if profile.id == model.activeProfileID {
-                                Image(systemName: "checkmark").foregroundStyle(.tint)
+                            Circle()
+                                .fill(device.connected ? Color.green : Color.secondary.opacity(0.4))
+                                .frame(width: 8, height: 8)
+                            VStack(alignment: .leading) {
+                                Text(device.name)
+                                Text(device.detail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                             }
                         }
-                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
                     }
-                    .buttonStyle(.plain)
-                    .padding(.vertical, 3)
+                    if let message = model.lastMessage {
+                        Text(message).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    }
                 }
-            }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
-            Divider()
-
-            ForEach(model.devices) { device in
                 HStack {
-                    Circle()
-                        .fill(device.connected ? Color.green : Color.secondary.opacity(0.4))
-                        .frame(width: 8, height: 8)
-                    VStack(alignment: .leading) {
-                        Text(device.name)
-                        Text(device.detail).font(.caption).foregroundStyle(.secondary)
+                    Button("Open Dashboard") {
+                        openWindow(id: "dashboard")
+                        NSApp.activate()
                     }
+                    .glassButton(prominent: true)
+                    Spacer()
+                    Button("Quit") { NSApp.terminate(nil) }
+                        .glassButton()
                 }
-            }
-
-            if let message = model.lastMessage {
-                Text(message).font(.caption).foregroundStyle(.secondary).lineLimit(3)
-            }
-
-            Divider()
-
-            HStack {
-                Button("Open Dashboard") {
-                    openWindow(id: "dashboard")
-                    NSApp.activate()
-                }
-                Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
+                .buttonBorderShape(.capsule)
             }
         }
         .padding(14)
-        .frame(width: 280)
+        .frame(width: 290)
+        .tint(Theme.mint)
     }
 }
