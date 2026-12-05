@@ -208,7 +208,7 @@ func keyboard(_ args: [String]) {
                     }
                     try driver.showDirect(colors, mapSize: size)
                     print("column \(column)")
-                    Thread.sleep(forTimeInterval: 0.5)
+                    Thread.sleep(forTimeInterval: 1.0)
                 }
             } else {
                 let color = args.count >= 2 ? KursorCore.RGBColor(hex: args[1]) ?? .red : .red
