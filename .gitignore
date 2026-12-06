@@ -4,3 +4,13 @@ dist/
 *.xcodeproj/
 xcuserdata/
 .DS_Store
+
+# Safety net: signing keys, certificates and secrets never belong in the repo.
+*.p12
+*.pem
+*.key
+*.cer
+*.certSigningRequest
+.env
+.env.*
+Kursor Release Signing/

@@ -1,7 +1,6 @@
 name: CI
 on:
-  push:
-    branches: [main]
+  push:          # every branch, so work in progress is built and tested too
   pull_request:
 
 permissions:

@@ -64,7 +64,7 @@ final class AppModel: ObservableObject {
         } catch {
             profiles = Profile.defaults
             activeProfileID = profiles.first?.id
-            lastMessage = "Could not read saved profiles, using defaults: \(error.localizedDescription)"
+            lastMessage = "Could not read saved profiles, so Kursor is using the defaults. \(error.localizedDescription)"
         }
         refreshDevices()
         watchForPlugAndUnplug()

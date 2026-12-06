@@ -44,8 +44,10 @@ jobs:
         run: scripts/bundle.sh --zip
       - name: Show the signing identity
         run: codesign -d -r- dist/Kursor.app
+      # GitHub only records attestations for public repositories on personal plans,
+      # so a release from the private repo skips this step instead of failing.
       - name: Attest build provenance
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') && !github.event.repository.private
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/Kursor-*.zip

@@ -23,13 +23,23 @@ public struct ProfileStore: Sendable {
         self.fileURL = base.appendingPathComponent("profiles.json")
     }
 
+    /// Where an unreadable profiles file is kept, so the next save can't overwrite it.
+    public var backupURL: URL { fileURL.deletingLastPathComponent().appendingPathComponent("profiles.bad.json") }
+
     /// Loads saved profiles, or the built-in defaults on first launch.
+    /// If the saved file can't be read, it is moved to `backupURL` and `UnreadableProfiles` is thrown.
     public func load() throws -> Contents {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             return Contents(profiles: Profile.defaults, activeProfileID: Profile.defaults.first?.id)
         }
-        let data = try Data(contentsOf: fileURL)
-        return try JSONDecoder().decode(Contents.self, from: data)
+        do {
+            let data = try Data(contentsOf: fileURL)
+            return try JSONDecoder().decode(Contents.self, from: data)
+        } catch {
+            try? FileManager.default.removeItem(at: backupURL)
+            let kept = (try? FileManager.default.moveItem(at: fileURL, to: backupURL)) != nil
+            throw UnreadableProfiles(backupURL: kept ? backupURL : nil, underlying: error)
+        }
     }
 
     public func save(_ contents: Contents) throws {
@@ -38,5 +48,17 @@ public struct ProfileStore: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(contents).write(to: fileURL, options: .atomic)
+    }
+}
+
+/// The saved profiles file exists but couldn't be read.
+public struct UnreadableProfiles: LocalizedError {
+    /// Where the unreadable file was moved, or nil if it couldn't be moved.
+    public let backupURL: URL?
+    public let underlying: Error
+
+    public var errorDescription: String? {
+        guard let backupURL else { return "The file couldn't be read: \(underlying.localizedDescription)" }
+        return "The old file is kept as \(backupURL.lastPathComponent) in Application Support › Kursor."
     }
 }

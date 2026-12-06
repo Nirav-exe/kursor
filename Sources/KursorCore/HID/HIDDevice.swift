@@ -31,20 +31,15 @@ public final class HIDDevice: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "kursor.hid.device")
     private let bufferSize: Int
-    private let buffer: UnsafeMutablePointer<UInt8>
     private var isOpen = false
 
     public init(_ ref: IOHIDDevice) {
         self.ref = ref
-        let size = max(64, (IOHIDDeviceGetProperty(ref, kIOHIDMaxInputReportSizeKey as CFString) as? Int) ?? 64)
-        self.bufferSize = size
-        self.buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: size)
-        self.buffer.initialize(repeating: 0, count: size)
+        self.bufferSize = max(64, (IOHIDDeviceGetProperty(ref, kIOHIDMaxInputReportSizeKey as CFString) as? Int) ?? 64)
     }
 
     deinit {
         close()
-        buffer.deallocate()
     }
 
     // MARK: Properties
@@ -85,23 +80,31 @@ public final class HIDDevice: @unchecked Sendable {
         guard result == kIOReturnSuccess else { throw HIDError.openFailed(result) }
 
         IOHIDDeviceSetDispatchQueue(ref, queue)
-        let context = Unmanaged.passUnretained(self).toOpaque()
-        IOHIDDeviceRegisterInputReportCallback(ref, buffer, bufferSize, { context, _, _, _, _, report, length in
+        // The callback's context holds one retain on `state`, given back only in the cancel
+        // handler. IOKit can still deliver a report after IOHIDDeviceCancel returns, so the
+        // buffer must outlive this object and stay valid until macOS says it is done.
+        let state = InputState(size: bufferSize, device: self)
+        let context = Unmanaged.passRetained(state).toOpaque()
+        IOHIDDeviceRegisterInputReportCallback(ref, state.buffer, state.size, { context, _, _, _, _, report, length in
             guard let context else { return }
-            let device = Unmanaged<HIDDevice>.fromOpaque(context).takeUnretainedValue()
+            let state = Unmanaged<InputState>.fromOpaque(context).takeUnretainedValue()
+            guard let device = state.device else { return }   // closed and gone
             if let accepted = device.acceptedReportIDs {
                 guard length > 0, accepted.contains(report[0]) else { return }
             }
             let bytes = Array(UnsafeBufferPointer(start: report, count: length))
             device.onInputReport?(bytes)
         }, context)
-        IOHIDDeviceSetCancelHandler(ref) { [ref] in
+        IOHIDDeviceSetCancelHandler(ref) { [ref, state] in
             IOHIDDeviceClose(ref, IOOptionBits(kIOHIDOptionsTypeNone))
+            Unmanaged.passUnretained(state).release()   // balances passRetained in open()
         }
         IOHIDDeviceActivate(ref)
         isOpen = true
     }
 
+    /// Stops input reports and closes the device. macOS finishes asynchronously; the report
+    /// buffer is freed only after its cancel handler has run.
     public func close() {
         guard isOpen else { return }
         isOpen = false
@@ -127,6 +130,23 @@ public final class HIDDevice: @unchecked Sendable {
         }
         guard result == kIOReturnSuccess else { throw HIDError.sendFailed(result) }
     }
+}
+
+/// Everything the input-report callback touches while a device is open. It holds the device
+/// weakly, so a report that arrives while the device is being released is simply dropped.
+private final class InputState: @unchecked Sendable {
+    let buffer: UnsafeMutablePointer<UInt8>
+    let size: Int
+    weak var device: HIDDevice?
+
+    init(size: Int, device: HIDDevice) {
+        self.size = size
+        self.buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: size)
+        self.buffer.initialize(repeating: 0, count: size)
+        self.device = device
+    }
+
+    deinit { buffer.deallocate() }
 }
 
 extension HIDDevice: CustomStringConvertible {

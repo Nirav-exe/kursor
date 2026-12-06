@@ -30,4 +30,21 @@ final class ProfileTests: XCTestCase {
         XCTAssertEqual(reloaded.profiles[0].mouse.dpiLevels, [1000])
         XCTAssertEqual(reloaded.activeProfileID, profiles[1].id)
     }
+
+    func testUnreadableFileIsKeptAsBackup() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = ProfileStore(directory: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let garbage = Data("not json".utf8)
+        try garbage.write(to: store.fileURL)
+
+        XCTAssertThrowsError(try store.load()) { error in
+            XCTAssertEqual((error as? UnreadableProfiles)?.backupURL, store.backupURL)
+        }
+        XCTAssertEqual(try Data(contentsOf: store.backupURL), garbage)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.fileURL.path))
+        // With the bad file moved aside, the next load starts from the defaults.
+        XCTAssertEqual(try store.load().profiles.map(\.name), ["Coding", "Gaming", "Music"])
+    }
 }
