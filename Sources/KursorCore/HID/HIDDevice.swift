@@ -5,6 +5,7 @@ import IOKit.hid
 public enum HIDError: Error, CustomStringConvertible {
     case openFailed(IOReturn)
     case sendFailed(IOReturn)
+    case receiveFailed(IOReturn)
     case emptyReport
     case notFound(String)
 
@@ -12,6 +13,7 @@ public enum HIDError: Error, CustomStringConvertible {
         switch self {
         case .openFailed(let r): return "Could not open the device (IOReturn 0x\(String(UInt32(bitPattern: r), radix: 16)))."
         case .sendFailed(let r): return "Could not send a report (IOReturn 0x\(String(UInt32(bitPattern: r), radix: 16)))."
+        case .receiveFailed(let r): return "Could not read a report (IOReturn 0x\(String(UInt32(bitPattern: r), radix: 16)))."
         case .emptyReport: return "Tried to send an empty report."
         case .notFound(let what): return "Device not found: \(what). Is it plugged in?"
         }
@@ -121,6 +123,18 @@ public final class HIDDevice: @unchecked Sendable {
     /// Sends a feature report. `bytes[0]` must be the report ID (0 if the device has none).
     public func sendFeatureReport(_ bytes: [UInt8]) throws {
         try setReport(kIOHIDReportTypeFeature, bytes)
+    }
+
+    /// Reads a feature report. The result starts with the report ID when `reportID` isn't 0.
+    public func getFeatureReport(reportID: UInt8, length: Int) throws -> [UInt8] {
+        var buffer = [UInt8](repeating: 0, count: max(length, 1))
+        buffer[0] = reportID
+        var size = CFIndex(buffer.count)
+        let result = buffer.withUnsafeMutableBufferPointer { ptr in
+            IOHIDDeviceGetReport(ref, kIOHIDReportTypeFeature, CFIndex(reportID), ptr.baseAddress!, &size)
+        }
+        guard result == kIOReturnSuccess else { throw HIDError.receiveFailed(result) }
+        return Array(buffer.prefix(max(0, min(size, buffer.count))))
     }
 
     private func setReport(_ type: IOHIDReportType, _ bytes: [UInt8]) throws {

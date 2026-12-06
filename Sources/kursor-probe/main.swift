@@ -48,6 +48,7 @@ func usage() -> Never {
       kursor-probe keyboard mode <name> [brightness 0-4] [speed 0-4]
       kursor-probe keyboard caps | direct [RRGGBB | walk | rows]   (live per-key colour, RAM only)
       kursor-probe sound [pulse | spectrum | ripple] [seconds]   (mouse lights follow the Mac's audio)
+      kursor-probe lamps [RRGGBB | rainbow | release]   (Dynamic Lighting / LampArray devices, RAM only)
     """)
     exit(2)
 }
@@ -62,8 +63,57 @@ func list() {
               + "\(String(d.maxOutputReportSize).padding(toLength: 3, withPad: " ", startingAt: 0)) "
               + "\(String(d.maxFeatureReportSize).padding(toLength: 4, withPad: " ", startingAt: 0)) "
               + "\(d.transport.padding(toLength: 10, withPad: " ", startingAt: 0)) \(d.manufacturer) / \(d.product)")
+        let others = d.usagePairs.filter { $0.page != d.primaryUsagePage || $0.usage != d.primaryUsage }
+        if !others.isEmpty {
+            print("          also: " + others.map { "0x\(hex($0.page))/0x\(hex($0.usage))" }.joined(separator: ", "))
+        }
     }
     print("\nTip: usage page 0xFF00 or higher is vendor-specific; that is where lighting commands usually go.")
+    print("     Usage page 0x0059 usage 0x0001 is a Dynamic Lighting (LampArray) device: try `kursor-probe lamps`.")
+}
+
+func lamps(_ args: [String]) {
+    let found = LampArrayDriver.findAll()
+    guard !found.isEmpty else { fail("no Dynamic Lighting (LampArray) device is connected") }
+    for device in found {
+        print("== \(device)")
+        do {
+            let driver = try LampArrayDriver(device: device)
+            let a = driver.attributes
+            print("   \(a.lampCount) lamps, kind \(a.kind), \(a.width / 1000) × \(a.height / 1000) mm, "
+                  + "fastest update every \(a.minUpdateInterval) µs")
+            print("   reports: attributes \(driver.codec.attributesReportID), request \(driver.codec.lampRequestReportID), "
+                  + "response \(driver.codec.lampResponseReportID), multi \(driver.codec.multiUpdateReportID) "
+                  + "(\(driver.codec.multiUpdateCapacity) lamps), range \(driver.codec.rangeUpdateReportID), "
+                  + "control \(driver.codec.controlReportID)")
+            for lamp in driver.lamps.prefix(8) {
+                print("   lamp \(lamp.id): x \(lamp.x) y \(lamp.y) µm, purposes 0x\(String(lamp.purposes, radix: 16)), "
+                      + "levels \(lamp.levels.red)/\(lamp.levels.green)/\(lamp.levels.blue)/\(lamp.levels.intensity)")
+            }
+            if driver.lamps.count > 8 { print("   …") }
+            switch args.first?.lowercased() {
+            case nil:
+                break
+            case "release"?:
+                try driver.releaseControl()
+                print("   Handed the lights back to the device.")
+            case "rainbow"?:
+                let columns = driver.columns(count: 6)
+                let palette = ["FF0000", "FF8000", "FFFF00", "00FF00", "0080FF", "8000FF"].compactMap(KursorCore.RGBColor.init(hex:))
+                try driver.show { palette[columns[$0.id] ?? 0] }
+                print("   Rainbow from left to right for 10 s.")
+                Thread.sleep(forTimeInterval: 10)
+            case let hexColor?:
+                guard let color = KursorCore.RGBColor(hex: hexColor) else { usage() }
+                try driver.showSolid(color)
+                print("   All lamps \(color.hex) for 10 s.")
+                Thread.sleep(forTimeInterval: 10)
+            }
+            driver.close()
+        } catch {
+            print("   Could not use it: \(error)")
+        }
+    }
 }
 
 func descriptors(_ args: [String]) {
@@ -356,5 +406,6 @@ case "descriptors": descriptors(arguments)
 case "g502": g502(arguments)
 case "keyboard": keyboard(arguments)
 case "sound": sound(arguments)
+case "lamps": lamps(arguments)
 default: usage()
 }
