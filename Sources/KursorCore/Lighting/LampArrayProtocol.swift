@@ -109,12 +109,13 @@ public struct LampArrayProtocol: Sendable {
         }
         attributesReportID = try report(with: Usage.boundingBoxWidth, "attributes")
         lampResponseReportID = try report(with: Usage.positionX, "lamp attributes")
-        multiUpdateReportID = try report(with: Usage.redChannel, without: [Usage.lampIDStart], "multi-lamp update")
+        let multiID = try report(with: Usage.redChannel, without: [Usage.lampIDStart], "multi-lamp update")
+        multiUpdateReportID = multiID
         rangeUpdateReportID = try report(with: Usage.lampIDStart, "lamp range update")
         controlReportID = try report(with: Usage.autonomousMode, "control")
         lampRequestReportID = try report(
             with: Usage.lampID, without: [Usage.positionX, Usage.redChannel, Usage.lampCount], "lamp request")
-        multiUpdateCapacity = features.filter { $0.reportID == multiUpdateReportID && $0.usage == Usage.lampID }.count
+        multiUpdateCapacity = features.filter { $0.reportID == multiID && $0.usage == Usage.lampID }.count
     }
 
     // MARK: Reading
