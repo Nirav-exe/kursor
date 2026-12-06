@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="Kursor: one native Mac app for your gaming keyboard and mouse">
+  <title>Kursor</title>
+  <style>
+    .hud  { font: 600 17px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 4px; fill: #8D97A8; }
+    .name { font: 800 108px ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #FFFFFF; letter-spacing: -1px; }
+    .tag  { font: 500 27px ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #C9D1DC; }
+    .chip { font: 700 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 1.5px; fill: #E8ECF2; }
+    .bar  { transform-box: fill-box; transform-origin: 50% 100%; animation: eq 1.6s ease-in-out infinite alternate; }
+    .b1 { animation-duration: 1.30s; } .b2 { animation-duration: 1.70s; animation-delay: -0.4s; }
+    .b3 { animation-duration: 1.10s; animation-delay: -0.9s; } .b4 { animation-duration: 1.90s; animation-delay: -0.2s; }
+    .b5 { animation-duration: 1.45s; animation-delay: -1.1s; } .b6 { animation-duration: 1.20s; animation-delay: -0.6s; }
+    @keyframes eq { 0% { transform: scaleY(0.35); } 100% { transform: scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
+  </style>
+  <defs>
+    <clipPath id="frame"><rect width="1280" height="400" rx="28"/></clipPath>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1"/>
+      <circle cx="0" cy="0" r="1.2" fill="#FFFFFF" fill-opacity="0.10"/>
+    </pattern>
+    <radialGradient id="glowRed" cx="170" cy="40" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF4D54" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#FF4D54" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBlue" cx="1170" cy="390" r="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4285FF" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#4285FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="eqFill" x1="978" y1="0" x2="1214" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF4D54"/>
+      <stop offset="0.5" stop-color="#9B5CFF"/>
+      <stop offset="1" stop-color="#4285FF"/>
+    </linearGradient>
+    <linearGradient id="strip" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF6B4A"/>
+      <stop offset="0.33" stop-color="#FFC23D"/>
+      <stop offset="0.66" stop-color="#35D49A"/>
+      <stop offset="1" stop-color="#4285FF"/>
+    </linearGradient>
+    <linearGradient id="chipRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.10"/>
+    </linearGradient>
+    <!-- App icon pieces (same drawing as Resources/icon/AppIcon.svg) -->
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B9BFF"/>
+      <stop offset="1" stop-color="#2B4FE6"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6ECFF"/>
+    </linearGradient>
+    <rect id="bar" x="282" y="262" width="128" height="500" rx="40"/>
+    <path id="dart" d="M446 512 L752 262 L590 512 L752 762 Z"/>
+    <clipPath id="barClip"><use href="#bar"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="400" fill="#0A0D12"/>
+    <rect width="1280" height="400" fill="url(#glowRed)"/>
+    <rect width="1280" height="400" fill="url(#glowBlue)"/>
+    <rect width="1280" height="400" fill="url(#grid)"/>
+    <rect y="394" width="1280" height="6" fill="url(#strip)" opacity="0.9"/>
+  </g>
+  <rect x="0.75" y="0.75" width="1278.5" height="398.5" rx="27.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1.5"/>
+
+  <!-- App icon -->
+  <svg x="70" y="78" width="244" height="244" viewBox="0 0 1024 1024">
+    <rect x="100" y="112" width="824" height="824" rx="185" fill="#000" opacity="0.30"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)"/>
+    <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="4"/>
+    <g transform="translate(16 22)" fill="#0E1A8A" fill-opacity="0.35" stroke="#0E1A8A" stroke-opacity="0.35" stroke-width="34" stroke-linejoin="round">
+      <use href="#bar"/>
+      <use href="#dart"/>
+    </g>
+    <use href="#bar" fill="url(#body)"/>
+    <g clip-path="url(#barClip)">
+      <rect x="270" y="590" width="160" height="40" fill="#FF6B4A"/>
+      <rect x="270" y="648" width="160" height="40" fill="#FFC23D"/>
+      <rect x="270" y="706" width="160" height="40" fill="#35D49A"/>
+    </g>
+    <use href="#bar" fill="none" stroke="#151A3D" stroke-width="34"/>
+    <rect x="312" y="300" width="26" height="190" rx="13" fill="#fff"/>
+    <use href="#dart" fill="url(#body)"/>
+    <use href="#dart" fill="none" stroke="#151A3D" stroke-width="34" stroke-linejoin="round"/>
+    <path d="M510 494 L690 344 L610 466 Z" fill="#fff"/>
+  </svg>
+
+  <!-- Words -->
+  <text class="hud" x="352" y="118">NATIVE MACOS · MENU BAR · RGB + DPI</text>
+  <text class="name" x="346" y="216">Kursor</text>
+  <text class="tag" x="352" y="262">One app for your gaming keyboard and mouse.</text>
+
+  <!-- Device chips -->
+  <g>
+    <rect x="352" y="292" width="164" height="38" rx="19" fill="#FF4D54" fill-opacity="0.16" stroke="url(#chipRim)" stroke-width="1.25"/>
+    <circle cx="372" cy="311" r="4.5" fill="#FF4D54"/>
+    <text class="chip" x="449" y="316" text-anchor="middle">EVOFOX RONIN</text>
+
+    <rect x="528" y="292" width="176" height="38" rx="19" fill="#4285FF" fill-opacity="0.16" stroke="url(#chipRim)" stroke-width="1.25"/>
+    <circle cx="548" cy="311" r="4.5" fill="#4285FF"/>
+    <text class="chip" x="631" y="316" text-anchor="middle">LOGITECH G502</text>
+
+    <rect x="716" y="292" width="218" height="38" rx="19" fill="#9B5CFF" fill-opacity="0.16" stroke="url(#chipRim)" stroke-width="1.25"/>
+    <circle cx="736" cy="311" r="4.5" fill="#9B5CFF"/>
+    <text class="chip" x="834" y="316" text-anchor="middle">DYNAMIC LIGHTING</text>
+  </g>
+
+  <!-- Music visualiser -->
+  <g fill="url(#eqFill)">
+    <rect class="bar b1" x="982"  y="190" width="14" height="140" rx="7"/>
+    <rect class="bar b2" x="1002"  y="130" width="14" height="200" rx="7"/>
+    <rect class="bar b3" x="1022" y="160" width="14" height="170" rx="7"/>
+    <rect class="bar b4" x="1042" y="100" width="14" height="230" rx="7"/>
+    <rect class="bar b5" x="1062" y="150" width="14" height="180" rx="7"/>
+    <rect class="bar b6" x="1082" y="120" width="14" height="210" rx="7"/>
+    <rect class="bar b3" x="1102" y="170" width="14" height="160" rx="7"/>
+    <rect class="bar b1" x="1122" y="140" width="14" height="190" rx="7"/>
+    <rect class="bar b5" x="1142" y="200" width="14" height="130" rx="7"/>
+    <rect class="bar b2" x="1162" y="160" width="14" height="170" rx="7"/>
+    <rect class="bar b6" x="1182" y="210" width="14" height="120" rx="7"/>
+    <rect class="bar b4" x="1202" y="230" width="14" height="100" rx="7"/>
+  </g>
+  <text class="hud" x="1099" y="364" text-anchor="middle" style="font-size:13px;letter-spacing:3px">BASS · MID · TREBLE</text>
+</svg>
