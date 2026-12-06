@@ -886,9 +886,14 @@ struct QuitButton: View {
     @EnvironmentObject private var model: AppModel
     /// The menu bar panel shows the words too; the sidebar shows just the icon.
     var showsTitle = false
+    @State private var confirming = false
 
     var body: some View {
-        Button { model.quit() } label: {
+        Button {
+            // The menu bar panel closes when it loses focus, which can take a sheet with it, so
+            // there the same question comes as a standard alert instead.
+            if showsTitle { confirmWithAlert() } else { confirming = true }
+        } label: {
             if showsTitle {
                 Label("Quit Kursor", systemImage: "power")
             } else {
@@ -900,8 +905,28 @@ struct QuitButton: View {
             }
         }
         .modifier(QuitButtonStyle(showsTitle: showsTitle))
+        // Asks first, like Delete Profile does.
+        .confirmationDialog("Quit Kursor?", isPresented: $confirming) {
+            Button("Quit", role: .destructive) { model.quit() }
+        } message: {
+            Text(Self.message)
+        }
         .help("Quit Kursor")
         .accessibilityLabel("Quit Kursor")
+    }
+
+    static let message = "Kursor will stop and close completely. Your keyboard and mouse keep their current lighting."
+
+    private func confirmWithAlert() {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "Quit Kursor?"
+        alert.informativeText = Self.message
+        alert.alertStyle = .warning
+        let quit = alert.addButton(withTitle: "Quit")
+        quit.hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn { model.quit() }
     }
 }
 
