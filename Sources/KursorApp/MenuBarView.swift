@@ -45,9 +45,7 @@ struct MenuBarView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(model.devices) { device in
                         HStack {
-                            Circle()
-                                .fill(device.connected ? Color.green : Color.secondary.opacity(0.4))
-                                .frame(width: 8, height: 8)
+                            StatusLight(on: device.connected)
                             VStack(alignment: .leading) {
                                 Text(device.name)
                                 Text(device.detail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
@@ -78,6 +76,6 @@ struct MenuBarView: View {
         }
         .padding(14)
         .frame(width: 290)
-        .tint(Theme.mint)
+        .tint(Theme.accent)
     }
 }

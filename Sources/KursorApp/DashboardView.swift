@@ -32,6 +32,7 @@ struct DashboardView: View {
                     Label("Privacy", systemImage: "lock.shield").tag(SidebarItem.privacy)
                 }
             }
+            .listItemTint(Theme.accent)
             .navigationSplitViewColumnWidth(min: 200, ideal: 230)
             .toolbar {
                 ToolbarItem {
@@ -55,6 +56,9 @@ struct DashboardView: View {
                     .background(GlassBackdrop())
             }
         }
+        // Gaming-gear look: the dashboard always draws dark, whatever the system setting.
+        .preferredColorScheme(.dark)
+        .tint(Theme.accent)
         .onAppear {
             if selection == nil, let id = model.activeProfileID { selection = .profile(id) }
             // In the Dock and Cmd-Tab while the dashboard is open; menu bar only once it closes.
@@ -95,7 +99,7 @@ struct ProfileEditor: View {
         ScrollView {
             GlassGroup {
                 VStack(alignment: .leading, spacing: Theme.gap) {
-                    DeviceStrip()
+                    ProfileHeader(profile: profile)
                     profileCard
                     HStack(alignment: .top, spacing: Theme.gap) {
                         keyboardCard
@@ -109,7 +113,7 @@ struct ProfileEditor: View {
             }
         }
         .background(GlassBackdrop())
-        .tint(Theme.mint)
+        .tint(Theme.accent)
         .navigationTitle(profile.name)
         // Autosave: every change is saved (and, for the active profile, sent to the devices)
         // a moment after the last edit, so dragging a slider does not flood the hardware.
@@ -133,7 +137,7 @@ struct ProfileEditor: View {
 
     private var profileCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            CardHeader(title: "Profile", symbol: profile.symbol)
+            CardHeader(title: "Name & icon", symbol: "character.cursor.ibeam")
             TextField("Name", text: $profile.name)
                 .textFieldStyle(.roundedBorder)
             Text("Icon")
@@ -239,7 +243,7 @@ struct ProfileEditor: View {
                     } label: {
                         VStack(spacing: 2) {
                             Text("\(profile.mouse.dpiLevels[index])")
-                                .font(.system(.body, design: .rounded).weight(.semibold))
+                                .font(.system(.body, design: .monospaced).weight(.semibold))
                             Text("Level \(index + 1)").font(.system(.caption2, design: .monospaced))
                         }
                         .padding(.horizontal, 10).padding(.vertical, 4)
@@ -387,25 +391,8 @@ struct ProfileEditor: View {
         return apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    // MARK: Swatches
-
-    private var keyboardSwatch: AnyShapeStyle {
-        switch profile.keyboard.lighting {
-        case .off: return AnyShapeStyle(Color.gray.opacity(0.3))
-        case .staticColor(let c):
-            return AnyShapeStyle(c.swiftUIColor.opacity(0.35 + 0.65 * profile.keyboard.brightness))
-        case .wave, .soundReactive, .onboardEffect: return AnyShapeStyle(LightSwatch.rainbow)
-        }
-    }
-
-    private var mouseSwatch: AnyShapeStyle {
-        switch profile.mouse.lighting {
-        case .off: return AnyShapeStyle(Color.gray.opacity(0.3))
-        case .staticColor(let c), .breathing(let c): return AnyShapeStyle(c.swiftUIColor)
-        case .colorCycle: return AnyShapeStyle(LightSwatch.rainbow)
-        case .matchKeyboard: return keyboardSwatch
-        }
-    }
+    private var keyboardSwatch: AnyShapeStyle { profile.keyboardSwatch }
+    private var mouseSwatch: AnyShapeStyle { profile.mouseSwatch }
 
     private enum MouseLightingChoice: String, CaseIterable, Identifiable {
         case match = "Match keyboard", off = "Off", solid = "Solid colour", breathing = "Breathing", cycle = "Colour cycle"
@@ -463,30 +450,90 @@ struct ProfileEditor: View {
 
 // MARK: - Devices and privacy
 
-/// One glass pill per device with a live dot, shown above every profile.
-struct DeviceStrip: View {
+/// The top of every profile page: its icon and name, whether it is active, and a live
+/// readout of the devices and the mouse's DPI.
+struct ProfileHeader: View {
     @EnvironmentObject private var model: AppModel
+    let profile: Profile
+
+    private var isActive: Bool { profile.id == model.activeProfileID }
 
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(model.devices) { device in
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(device.connected ? Color.green : Color.secondary.opacity(0.4))
-                        .frame(width: 8, height: 8)
-                    Text(device.name).fontWeight(.medium)
-                    if device.untested { UntestedTag() }
-                    Text(device.detail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            Image(systemName: profile.symbol)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 46, height: 46)
+                .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .shadow(color: Theme.red.opacity(0.35), radius: 10, x: -3)
+                .shadow(color: Theme.blue.opacity(0.45), radius: 12, x: 3)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                HUDLabel("Profile", prominent: false)
+                HStack(spacing: 10) {
+                    Text(profile.name.isEmpty ? "Untitled" : profile.name)
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                    if isActive { ActivePill() }
                 }
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .glassSurface(in: Capsule())
-                .accessibilityElement(children: .combine)
             }
-            Spacer()
-            Button { model.refreshDevices() } label: { Label("Scan again", systemImage: "arrow.clockwise") }
+            Spacer(minLength: 12)
+            HStack(spacing: 16) {
+                ForEach(model.devices) { device in
+                    HStack(spacing: 6) {
+                        StatusLight(on: device.connected)
+                        Image(systemName: device.id == .keyboard ? "keyboard" : "computermouse")
+                            .font(.system(size: 13))
+                            .foregroundStyle(device.connected ? .primary : .secondary)
+                        if device.untested { UntestedTag() }
+                    }
+                    .help("\(device.name): \(device.detail)")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(device.name), \(device.connected ? "connected" : "not connected")")
+                }
+                readout
+                Button { model.refreshDevices() } label: {
+                    Image(systemName: "arrow.clockwise").frame(width: 18, height: 18)
+                }
                 .glassButton()
-                .buttonBorderShape(.capsule)
+                .buttonBorderShape(.circle)
+                .help("Scan for devices again")
+                .accessibilityLabel("Scan again")
+            }
         }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .glowRim(cornerRadius: Theme.cardRadius)
+    }
+
+    /// The mouse's live DPI, as a digital readout.
+    @ViewBuilder
+    private var readout: some View {
+        let mouse = model.devices.first { $0.id == .mouse }
+        if let dpi = mouse?.info?.currentDPI {
+            VStack(alignment: .trailing, spacing: 0) {
+                HUDLabel("DPI", prominent: false)
+                Text(dpi.formatted())
+                    .font(.system(size: 17, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Theme.blue)
+                    .shadow(color: Theme.blue.opacity(0.6), radius: 6)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
+/// "ACTIVE" in a glowing red-to-blue capsule.
+struct ActivePill: View {
+    var body: some View {
+        Text("ACTIVE")
+            .font(.system(size: 10, weight: .bold, design: .monospaced))
+            .tracking(1.4)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Capsule().fill(Theme.accentGradient))
+            .shadow(color: Theme.blue.opacity(0.6), radius: 6)
+            .accessibilityLabel("Active profile")
     }
 }
 
@@ -514,8 +561,8 @@ struct SavedIndicator: View {
     let lastSaved: Date?
 
     var body: some View {
-        Label(pending ? "Saving…" : "Saved", systemImage: pending ? "ellipsis.circle" : "checkmark.circle")
-            .font(.caption)
+        Label(pending ? "SAVING…" : "SAVED", systemImage: pending ? "ellipsis.circle" : "checkmark.circle")
+            .font(.system(size: 10, weight: .semibold, design: .monospaced))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 12).padding(.vertical, 6)
             .glassSurface(in: Capsule())
@@ -546,47 +593,6 @@ extension KursorCore.RGBColor {
     }
 }
 
-struct DevicesView: View {
-    @EnvironmentObject private var model: AppModel
-
-    var body: some View {
-        ScrollView {
-            GlassGroup {
-                VStack(alignment: .leading, spacing: Theme.gap) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        CardHeader(title: "Connected devices", symbol: "cable.connector")
-                        ForEach(model.devices) { device in
-                            LabeledContent {
-                                Label(device.detail, systemImage: device.connected ? "checkmark.circle.fill" : "xmark.circle")
-                                    .foregroundStyle(device.connected ? .green : .secondary)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    HStack(spacing: 6) {
-                                        Text(device.name)
-                                        if device.untested { UntestedTag() }
-                                    }
-                                    if device.untested {
-                                        Text("Should work, not tried on this model yet.")
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .glassCard()
-                    Button("Scan again") { model.refreshDevices() }
-                        .glassButton(prominent: true)
-                        .buttonBorderShape(.capsule)
-                }
-                .padding(Theme.pagePadding)
-            }
-        }
-        .background(GlassBackdrop())
-        .tint(Theme.mint)
-        .navigationTitle("Devices")
-    }
-}
-
 struct PrivacyView: View {
     @State private var inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
 
@@ -600,13 +606,13 @@ struct PrivacyView: View {
     }
 
     private let items: [Item] = [
-        Item(symbol: "wifi.slash", tint: Theme.mint, title: "Internet", when: "Never",
+        Item(symbol: "wifi.slash", tint: Theme.live, title: "Internet", when: "Never",
              detail: "Kursor has no network code: no analytics, no crash reports, no updates checking in."),
-        Item(symbol: "keyboard", tint: Theme.sky, title: "Keyboard and mouse", when: "Always",
+        Item(symbol: "keyboard", tint: Theme.blue, title: "Keyboard and mouse", when: "Always",
              detail: "Only their lighting and DPI settings. Kursor reads the replies to its own commands; your typing and clicks are thrown away before they are even copied."),
         Item(symbol: "waveform", tint: Theme.butter, title: "Sound", when: "Music profiles only",
              detail: "Listens to what your Mac plays only while a sound style is on, turns it into a few volume levels, and throws it away. Nothing is recorded."),
-        Item(symbol: "internaldrive", tint: Theme.pink, title: "Your data", when: "On this Mac",
+        Item(symbol: "internaldrive", tint: Theme.red, title: "Your data", when: "On this Mac",
              detail: "Your profiles are one small file in Application Support. Lighting changes stay in the devices' temporary memory."),
         Item(symbol: "hand.raised", tint: Color.gray, title: "Typing or clicking for you", when: "Never",
              detail: "Kursor has no Accessibility access, so it cannot control your Mac."),
@@ -627,6 +633,7 @@ struct PrivacyView: View {
             }
         }
         .background(GlassBackdrop())
+        .tint(Theme.accent)
         .navigationTitle("Privacy")
         .onAppear {
             inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
@@ -637,15 +644,18 @@ struct PrivacyView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: item.symbol)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(hex: 0x12261F))
+                .foregroundStyle(item.tint)
                 .frame(width: 32, height: 32)
-                .background(item.tint, in: Circle())
+                .background(item.tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(item.tint.opacity(0.4), lineWidth: 0.75))
+                .shadow(color: item.tint.opacity(0.35), radius: 6)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(item.title).font(.system(.headline, design: .rounded))
                     Spacer()
-                    Text(item.when)
-                        .font(.caption.weight(.semibold))
+                    Text(item.when.uppercased())
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .tracking(1)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .glassSurface(in: Capsule())
                 }
@@ -685,7 +695,7 @@ struct PrivacyView: View {
                     if let status {
                         Label(status, systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(ok ? Theme.mint : Theme.butter)
+                            .foregroundStyle(ok ? Theme.live : Theme.butter)
                     }
                 }
                 Text(why).font(.callout).foregroundStyle(.secondary)
@@ -747,9 +757,9 @@ struct DPIScroller: View {
             }
             .frame(height: 76)
             .background(
-                Capsule().fill(LinearGradient(colors: [Theme.mint, Theme.sky, Theme.butter, Theme.pink],
+                Capsule().fill(LinearGradient(colors: [Theme.red, Color(hex: 0xA05CFF), Theme.blue],
                                               startPoint: .leading, endPoint: .trailing))
-                    .opacity(0.45)
+                    .opacity(0.35)
                     .padding(.vertical, 18)
             )
             .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
@@ -778,12 +788,12 @@ struct DPIScroller: View {
         return Button { withAnimation(.snappy) { centered = dpi } } label: {
             VStack(spacing: 0) {
                 Text(dpi.formatted())
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                Text("DPI").font(.system(.caption2, design: .rounded))
+                    .font(.system(.title3, design: .monospaced).weight(.semibold))
+                Text("DPI").font(.system(.caption2, design: .monospaced)).tracking(1.2)
             }
             .frame(width: pillWidth, height: 56)
-            .foregroundStyle(selected ? Color(hex: 0x12261F) : Color.primary)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .shadow(color: selected ? Theme.blue.opacity(0.6) : .clear, radius: 10)
             .glassPill(tinted: selected)
             .contentShape(Capsule())
         }
@@ -806,9 +816,9 @@ struct SoundMeterView: View {
                 Text(problem).font(.caption).foregroundStyle(.red)
             } else {
                 HStack(alignment: .bottom, spacing: 14) {
-                    bar("Bass", sound.meter.levels.bass, Theme.pink)
-                    bar("Mid", sound.meter.levels.mid, Theme.butter)
-                    bar("Treble", sound.meter.levels.treble, Theme.sky)
+                    bar("Bass", sound.meter.levels.bass, Theme.red)
+                    bar("Mid", sound.meter.levels.mid, Color(hex: 0xA05CFF))
+                    bar("Treble", sound.meter.levels.treble, Theme.blue)
                     Circle()
                         .fill(sound.meter.color.swiftUIColor)
                         .frame(width: 28, height: 28)
@@ -835,7 +845,7 @@ struct SoundMeterView: View {
                 Capsule().fill(color).frame(height: max(6, CGFloat(value) * 60))
             }
             .frame(width: 18, height: 60)
-            Text(name).font(.system(.caption2, design: .rounded))
+            Text(name.uppercased()).font(.system(size: 9, weight: .semibold, design: .monospaced)).tracking(1)
         }
     }
 }

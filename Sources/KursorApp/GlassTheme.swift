@@ -1,42 +1,79 @@
 import AppKit
 import SwiftUI
 
-/// Colours and sizes borrowed from nirav-blog's phone view (see docs/design.md).
+/// Kursor's dark "gaming gear" look: near-black, with the |< logo's red and blue as glowing accents
+/// (see docs/design.md).
 enum Theme {
     static let mint = Color(hex: 0x9FD9B8)
     static let sky = Color(hex: 0x8EC5EC)
     static let butter = Color(hex: 0xF3D36B)
     static let pink = Color(hex: 0xF2A1B8)
 
-    /// Forest green in dark mode, pale sage in light mode.
-    static let background = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(hex: 0x12261F) : NSColor(hex: 0xD6E2DA)
-    })
+    /// The menu bar mark's two colours: red for the keyboard bar, blue for the pointer.
+    static let red = Color(hex: 0xFF4D54)
+    static let blue = Color(hex: 0x4285FF)
+    /// The accent: active states, selection and glows run from the logo's red to its blue.
+    static let accent = blue
+    static let accentGradient = LinearGradient(colors: [red, blue], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Connected / live.
+    static let live = Color(hex: 0x4BE08A)
 
-    /// The faint tint nirav-blog lays over its glass.
-    static let glassTint = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(hex: 0x12261F).withAlphaComponent(0.22) : NSColor.white.withAlphaComponent(0.26)
-    })
+    /// Near-black blue: the dashboard always draws dark, like gaming-gear software.
+    static let background = Color(hex: 0x0A0D12)
 
-    static let cardRadius: CGFloat = 22
-    static let gap: CGFloat = 14
+    /// A dark tint for glass over the near-black page.
+    static let glassTint = Color(hex: 0x141A24).opacity(0.55)
+
+    /// Thin glowing card outline, red at the top left fading to blue.
+    static let rim = LinearGradient(colors: [red.opacity(0.45), blue.opacity(0.15), blue.opacity(0.45)],
+                                    startPoint: .topLeading, endPoint: .bottomTrailing)
+
+    static let cardRadius: CGFloat = 20
+    static let gap: CGFloat = 12
     static let cardPadding: CGFloat = 16
     static let pagePadding: CGFloat = 24
 }
 
-/// The page behind the glass: forest green with soft mint and sky glows.
+/// The page behind the glass: near-black, a red glow top left, a blue glow bottom right,
+/// and a faint grid.
 struct GlassBackdrop: View {
     var body: some View {
         ZStack {
             Theme.background
-            RadialGradient(colors: [Theme.mint.opacity(0.35), .clear], center: .topLeading,
-                           startRadius: 0, endRadius: 520)
-            RadialGradient(colors: [Theme.sky.opacity(0.28), .clear], center: .bottomTrailing,
+            RadialGradient(colors: [Theme.red.opacity(0.16), .clear], center: .topLeading,
                            startRadius: 0, endRadius: 560)
+            RadialGradient(colors: [Theme.blue.opacity(0.20), .clear], center: .bottomTrailing,
+                           startRadius: 0, endRadius: 620)
+            TechGrid()
         }
         .ignoresSafeArea()
+    }
+}
+
+/// A faint grid of fine lines with a brighter dot at each crossing.
+/// Drawn once per size change; nothing animates.
+struct TechGrid: View {
+    var spacing: CGFloat = 28
+
+    var body: some View {
+        Canvas { context, size in
+            var lines = Path()
+            var x: CGFloat = 0
+            while x <= size.width { lines.move(to: CGPoint(x: x, y: 0)); lines.addLine(to: CGPoint(x: x, y: size.height)); x += spacing }
+            var y: CGFloat = 0
+            while y <= size.height { lines.move(to: CGPoint(x: 0, y: y)); lines.addLine(to: CGPoint(x: size.width, y: y)); y += spacing }
+            context.stroke(lines, with: .color(.white.opacity(0.035)), lineWidth: 0.5)
+            var dots = Path()
+            y = 0
+            while y <= size.height {
+                x = 0
+                while x <= size.width { dots.addEllipse(in: CGRect(x: x - 0.9, y: y - 0.9, width: 1.8, height: 1.8)); x += spacing }
+                y += spacing
+            }
+            context.fill(dots, with: .color(.white.opacity(0.08)))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -59,14 +96,25 @@ extension View {
         self
             .background(.ultraThinMaterial, in: shape)
             .background((tint ?? Theme.glassTint), in: shape)
-            .overlay(shape.stroke(Color.white.opacity(0.16), lineWidth: 1))
-            .shadow(color: .black.opacity(0.35), radius: 15, y: 10)
+            .overlay(shape.stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .shadow(color: .black.opacity(0.5), radius: 15, y: 10)
     }
 
     func glassCard() -> some View {
         padding(Theme.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .glowRim(cornerRadius: Theme.cardRadius)
+    }
+
+    /// The thin red-to-blue outline every card wears.
+    func glowRim(cornerRadius: CGFloat, strength: Double = 1) -> some View {
+        overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(Theme.rim, lineWidth: 1)
+                .opacity(strength)
+                .allowsHitTesting(false)
+        )
     }
 
     /// `.glass` / `.glassProminent` buttons on macOS 26+, bordered before.
@@ -74,7 +122,7 @@ extension View {
     func glassButton(prominent: Bool = false) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
-            if prominent { self.buttonStyle(.glassProminent).tint(Theme.mint).foregroundStyle(Color(hex: 0x12261F)) }
+            if prominent { self.buttonStyle(.glassProminent).tint(Theme.accent).foregroundStyle(.white) }
             else { self.buttonStyle(.glass).tint(nil) }
         } else {
             if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }
@@ -86,12 +134,12 @@ extension View {
 }
 
 extension View {
-    /// A capsule of glass: mint-tinted when selected, clear (see-through) otherwise.
+    /// A capsule of glass: accent-tinted when selected, clear (see-through) otherwise.
     @ViewBuilder
     func glassPill(tinted: Bool) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
-            self.glassEffect(tinted ? Glass.regular.tint(Theme.mint) : Glass.clear, in: Capsule())
+            self.glassEffect(tinted ? Glass.regular.tint(Theme.accent) : Glass.clear, in: Capsule())
         } else {
             fallbackPill(tinted: tinted)
         }
@@ -102,7 +150,7 @@ extension View {
 
     private func fallbackPill(tinted: Bool) -> some View {
         self
-            .background(tinted ? AnyShapeStyle(Theme.mint) : AnyShapeStyle(.ultraThinMaterial.opacity(0.6)), in: Capsule())
+            .background(tinted ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.ultraThinMaterial.opacity(0.6)), in: Capsule())
             .overlay(Capsule().stroke(Color.white.opacity(tinted ? 0.4 : 0.22), lineWidth: 1))
     }
 }
@@ -125,15 +173,79 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
-/// A card title: SF Symbol plus rounded heading, like nirav-blog's display type.
+/// A card title in the HUD style: the symbol in a small accent tile, then a spaced-out
+/// uppercase label.
 struct CardHeader: View {
     let title: String
     let symbol: String
 
     var body: some View {
-        Label(title, systemImage: symbol)
-            .font(.system(.title3, design: .rounded).weight(.semibold))
-            .padding(.bottom, 4)
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .shadow(color: Theme.blue.opacity(0.45), radius: 6)
+            HUDLabel(title)
+        }
+        .padding(.bottom, 2)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Small uppercase text with wide letter spacing, for section labels.
+struct HUDLabel: View {
+    let text: String
+    var prominent = true
+
+    init(_ text: String, prominent: Bool = true) {
+        self.text = text
+        self.prominent = prominent
+    }
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: prominent ? 12 : 10, weight: prominent ? .bold : .semibold, design: .monospaced))
+            .tracking(prominent ? 1.6 : 1.2)
+            .foregroundStyle(prominent ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+    }
+}
+
+/// A status light: glowing green when on, a dim ring when off.
+struct StatusLight: View {
+    let on: Bool
+    var color: Color = Theme.live
+    var size: CGFloat = 8
+
+    var body: some View {
+        Circle()
+            .fill(on ? color : Color.secondary.opacity(0.35))
+            .frame(width: size, height: size)
+            .overlay(Circle().stroke(.white.opacity(on ? 0.5 : 0.15), lineWidth: 0.5))
+            .shadow(color: on ? color.opacity(0.9) : .clear, radius: size * 0.6)
+            .shadow(color: on ? color.opacity(0.5) : .clear, radius: size * 1.4)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A small capsule chip with an optional symbol, for capabilities and states.
+struct Chip: View {
+    let text: String
+    var symbol: String?
+    var glow: Color?
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 10, weight: .semibold)) }
+            Text(text).font(.system(size: 11, weight: .medium, design: .monospaced))
+        }
+        .padding(.horizontal, 9).padding(.vertical, 4)
+        .foregroundStyle(glow ?? .primary)
+        .background(Capsule().fill((glow ?? .primary).opacity(0.12)))
+        .overlay(Capsule().stroke((glow ?? .primary).opacity(0.28), lineWidth: 0.75))
     }
 }
 

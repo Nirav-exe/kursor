@@ -32,7 +32,7 @@ struct KursorApp: App {
             DashboardView()
                 .environmentObject(model)
                 .frame(minWidth: 860, minHeight: 600)
-                .tint(Theme.mint)
+                .tint(Theme.accent)
         }
         .windowResizability(.contentMinSize)
     }

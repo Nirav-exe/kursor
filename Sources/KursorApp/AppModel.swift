@@ -11,6 +11,32 @@ struct DeviceStatus: Identifiable, Equatable {
     var detail: String
     /// A model Kursor supports but hasn't been tried on real hardware yet.
     var untested = false
+    /// What the drivers learnt while connecting; filled in by refreshDevices, never per redraw.
+    var info: DeviceInfo?
+}
+
+/// The facts the Devices page shows about a connected device.
+struct DeviceInfo: Equatable {
+    enum Connection: String { case usb = "USB", receiver = "Receiver", bluetooth = "Bluetooth" }
+
+    var protocolName: String
+    var vendorID: Int
+    var productID: Int
+    var connection: Connection
+    /// The mouse's DPI range, from the sensor itself.
+    var dpiRange: ClosedRange<Int>?
+    var currentDPI: Int?
+    /// Light zones (mouse) or lamps (Dynamic Lighting); nil when not known.
+    var lightZones: Int?
+    /// Lighting written to the device's own memory, kept after unplugging.
+    var savesToMemory = false
+
+    var usbID: String { String(format: "%04X:%04X", vendorID, productID) }
+
+    static func connection(transport: String, viaReceiver: Bool = false) -> Connection {
+        if viaReceiver { return .receiver }
+        return transport.localizedCaseInsensitiveContains("bluetooth") ? .bluetooth : .usb
+    }
 }
 
 @MainActor
@@ -30,6 +56,9 @@ final class AppModel: ObservableObject {
     @Published var dpiCapability: DPICapability = .g502Hero
     /// When an edit was last autosaved, for the dashboard's "Saved" indicator.
     @Published var lastSaved: Date?
+    /// When the devices were last scanned, and whether Input Monitoring was on then.
+    @Published var lastScan: Date?
+    @Published var inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
 
     /// Sound-reactive lighting, running while the active profile uses a sound style.
     let sound = SoundController()
@@ -303,10 +332,14 @@ final class AppModel: ObservableObject {
             do { keyboard = try EvoFoxRoninDriver.connect() } catch { keyboard = nil; keyboardError = error }
             let dpi = try? mouse?.currentDPI()
             let capability = try? mouse?.dpiCapability()
+            let mouseZones = mouse.flatMap { $0.supportsLighting() ? (try? $0.lightingZones().count) : 0 }
             let lamps = LampArrayDriver.connect(keeping: openLamps, needKeyboard: keyboard == nil, needMouse: mouse == nil)
             let lampCount = LampArrayDriver.findAll().count
+            let monitoring = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
             Task { @MainActor in
                 guard let self else { return }
+                self.lastScan = Date()
+                self.inputMonitoringOn = monitoring
                 self.mouse = mouse
                 if self.lampKeyboard !== lamps.keyboard { self.lampVisualizer = nil }
                 self.lampKeyboard = lamps.keyboard
@@ -321,22 +354,35 @@ final class AppModel: ObservableObject {
                 }
                 if let capability { self.dpiCapability = capability }
                 if let mouse {
+                    let device = mouse.channel.device
+                    let range = capability.map { $0.minimum...$0.maximum }
                     self.setStatus(.mouse, name: mouse.displayName, connected: true,
                                    detail: "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")",
-                                   untested: !mouse.isConfirmed)
+                                   untested: !mouse.isConfirmed,
+                                   info: DeviceInfo(protocolName: "Logitech HID++ 2.0", vendorID: device.vendorID,
+                                                    productID: device.productID,
+                                                    connection: DeviceInfo.connection(transport: device.transport,
+                                                                                      viaReceiver: mouse.channel.deviceIndex != 0xFF),
+                                                    dpiRange: range, currentDPI: dpi, lightZones: mouseZones))
                 } else if let lampMouse = lamps.mouse {
                     self.setStatus(.mouse, name: lampMouse.displayName, connected: true,
-                                   detail: "Connected, Dynamic Lighting", untested: true)
+                                   detail: "Connected, Dynamic Lighting", untested: true,
+                                   info: Self.lampInfo(lampMouse))
                 } else {
                     self.setStatus(.mouse, name: "Logitech mouse", connected: false,
                                    detail: Self.notConnectedDetail(mouseError))
                 }
                 if let keyboard {
                     self.setStatus(.keyboard, name: keyboard.displayName, connected: true, detail: "Connected",
-                                   untested: !keyboard.isConfirmed)
+                                   untested: !keyboard.isConfirmed,
+                                   info: DeviceInfo(protocolName: "Evision", vendorID: keyboard.device.vendorID,
+                                                    productID: keyboard.device.productID,
+                                                    connection: DeviceInfo.connection(transport: keyboard.device.transport),
+                                                    savesToMemory: true))
                 } else if let lampKeyboard = lamps.keyboard {
                     self.setStatus(.keyboard, name: lampKeyboard.displayName, connected: true,
-                                   detail: "Connected, Dynamic Lighting", untested: true)
+                                   detail: "Connected, Dynamic Lighting", untested: true,
+                                   info: Self.lampInfo(lampKeyboard))
                 } else {
                     self.setStatus(.keyboard, name: "Evision keyboard", connected: false,
                                    detail: Self.notConnectedDetail(keyboardError))
@@ -410,10 +456,16 @@ final class AppModel: ObservableObject {
         return "Could not open: \(error)"
     }
 
-    private func setStatus(_ kind: DeviceKind, name: String, connected: Bool, detail: String, untested: Bool = false) {
+    private func setStatus(_ kind: DeviceKind, name: String, connected: Bool, detail: String, untested: Bool = false,
+                           info: DeviceInfo? = nil) {
         guard let index = devices.firstIndex(where: { $0.id == kind }) else { return }
         devices[index] = DeviceStatus(id: kind, name: name, connected: connected, detail: detail,
-                                      untested: connected && untested)
+                                      untested: connected && untested, info: connected ? info : nil)
+    }
+
+    private static func lampInfo(_ lamp: LampArrayDriver) -> DeviceInfo {
+        DeviceInfo(protocolName: "Dynamic Lighting", vendorID: lamp.device.vendorID, productID: lamp.device.productID,
+                   connection: DeviceInfo.connection(transport: lamp.device.transport), lightZones: lamp.lamps.count)
     }
 
     private func apply(_ profile: Profile, to kinds: Set<DeviceKind> = [.mouse, .keyboard]) {
