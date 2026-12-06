@@ -204,8 +204,7 @@ struct ProfileEditor: View {
             }
             switch profile.keyboard.lighting {
             case .staticColor(let color):
-                ColorPicker("Colour", selection: colorBinding(color) { profile.keyboard.lighting = .staticColor($0) },
-                            supportsOpacity: false)
+                ColorWheelButton(title: "Colour", color: color) { profile.keyboard.lighting = .staticColor($0) }
             case .wave(let speed):
                 Stepper("Speed \(speed)", value: Binding(
                     get: { speed }, set: { profile.keyboard.lighting = .wave(speed: $0) }), in: 1...5)
@@ -241,11 +240,9 @@ struct ProfileEditor: View {
             }
             switch profile.mouse.lighting {
             case .staticColor(let color):
-                ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .staticColor($0) },
-                            supportsOpacity: false)
+                ColorWheelButton(title: "Colour", color: color) { profile.mouse.lighting = .staticColor($0) }
             case .breathing(let color):
-                ColorPicker("Colour", selection: colorBinding(color) { profile.mouse.lighting = .breathing($0) },
-                            supportsOpacity: false)
+                ColorWheelButton(title: "Colour", color: color) { profile.mouse.lighting = .breathing($0) }
             default:
                 EmptyView()
             }
@@ -457,16 +454,6 @@ struct ProfileEditor: View {
             case .wave: profile.keyboard.lighting = .wave(speed: 3)
             case .sound: profile.keyboard.lighting = .soundReactive(.spectrum)
             }
-        }
-    }
-
-    private func colorBinding(_ color: KursorCore.RGBColor, set: @escaping (KursorCore.RGBColor) -> Void) -> Binding<Color> {
-        Binding {
-            Color(.sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255)
-        } set: { newValue in
-            guard let c = NSColor(newValue).usingColorSpace(.sRGB) else { return }
-            func byte(_ v: CGFloat) -> UInt8 { UInt8(clamping: Int((v * 255).rounded())) }
-            set(KursorCore.RGBColor(red: byte(c.redComponent), green: byte(c.greenComponent), blue: byte(c.blueComponent)))
         }
     }
 }
