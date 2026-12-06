@@ -23,7 +23,7 @@ enum Theme {
 
     /// A light tint, as on nirav-blog's desktop glass (rgba(18, 38, 31, 0.22)): the glows and grid
     /// behind a card show through.
-    static let glassTint = Color(hex: 0x141A24).opacity(0.2)
+    static let glassTint = Color(hex: 0x141A24).opacity(0.08)
 
     /// The specular edge from nirav-blog: light catches the top-left and bottom-right corners;
     /// along the sides the logo's red and blue show faintly.
@@ -118,7 +118,9 @@ extension View {
     private func baseGlass<S: Shape>(in shape: S, tint: Color?, interactive: Bool) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
-            self.glassEffect(Glass.regular.tint(tint ?? Theme.glassTint).interactive(interactive), in: shape)
+            // Clear glass, untinted, as Nirav asked: the page shows straight through. A caller can
+            // still pass a tint for a surface that needs one.
+            self.glassEffect((tint.map { Glass.clear.tint($0) } ?? Glass.clear).interactive(interactive), in: shape)
         } else {
             fallbackGlass(in: shape, tint: tint)
         }
