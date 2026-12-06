@@ -19,26 +19,24 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
+            // The native sidebar, styled like Apple Music's: blue icons, plain labels, a soft grey
+            // selection (.tint(.gray)), standard section headers and a quiet Active badge.
             List(selection: $selection) {
-                Section {
+                Section("Profiles") {
                     ForEach(model.profiles) { profile in
                         // .tag must be the outermost modifier, or the List cannot match the row.
-                        sidebarRow(profile.name, symbol: profile.symbol, item: .profile(profile.id),
-                                   active: profile.id == model.activeProfileID)
+                        sidebarLabel(profile.name, symbol: profile.symbol)
+                            .badge(profile.id == model.activeProfileID ? Text("Active") : nil)
                             .tag(SidebarItem.profile(profile.id))
                     }
-                } header: {
-                    HUDLabel("Profiles", prominent: false)
                 }
-                Section {
-                    sidebarRow("Devices", symbol: "cable.connector", item: .devices).tag(SidebarItem.devices)
-                    sidebarRow("Privacy", symbol: "lock.shield", item: .privacy).tag(SidebarItem.privacy)
-                } header: {
-                    HUDLabel("Kursor", prominent: false)
+                Section("Kursor") {
+                    sidebarLabel("Devices", symbol: "cable.connector").tag(SidebarItem.devices)
+                    sidebarLabel("Privacy", symbol: "lock.shield").tag(SidebarItem.privacy)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Theme.background.opacity(0.55))
+            .environment(\.sidebarRowSize, .large)
+            .tint(.gray)
             .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 300)
             .toolbar {
                 ToolbarItem {
@@ -62,10 +60,10 @@ struct DashboardView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(GlassBackdrop())
             .navigationSplitViewColumnWidth(min: 560, ideal: 670)
         }
-        // One backdrop behind the whole split view, so the sidebar's glass sits on it too.
-        .background(GlassBackdrop())
         // Gaming-gear look: the dashboard always draws dark, whatever the system setting.
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
@@ -91,30 +89,15 @@ struct DashboardView: View {
         }
     }
 
-    /// A sidebar row: the selected one glows red to blue, the active profile wears an ACTIVE pill.
-    private func sidebarRow(_ title: String, symbol: String, item: SidebarItem, active: Bool = false) -> some View {
-        let selected = selection == item
-        return HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .frame(width: 20)
-                .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(Theme.accent))
+    /// A sidebar label with a small blue icon; the text keeps the sidebar's own size.
+    private func sidebarLabel(_ title: String, symbol: String) -> some View {
+        Label {
             Text(title)
-                .fontWeight(selected ? .semibold : .regular)
-                .foregroundStyle(selected ? .white : .primary)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if active { ActivePill(compact: true).layoutPriority(1) }
+        } icon: {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.blue)
         }
-        // The sidebar ignores listRowBackground, so the selected row paints its own gradient.
-        .padding(.horizontal, 8).padding(.vertical, 4)
-        .background {
-            if selected {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Theme.accentGradient)
-                    .shadow(color: Theme.blue.opacity(0.25), radius: 3)
-            }
-        }
-        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
     }
 }
 
