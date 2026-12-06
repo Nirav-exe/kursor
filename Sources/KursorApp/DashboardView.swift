@@ -14,32 +14,39 @@ enum SidebarItem: Hashable {
 struct DashboardView: View {
     @EnvironmentObject private var model: AppModel
     @State private var selection: SidebarItem?
+    /// Bound, so showing and hiding the sidebar is one state change SwiftUI animates itself.
+    @State private var columns: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: $selection) {
-                Section("Profiles") {
+                Section {
                     ForEach(model.profiles) { profile in
-                        // .tag must be the outermost modifier: after .badge the List could not
-                        // match the row, so profile rows could not be selected.
-                        Label(profile.name, systemImage: profile.symbol)
-                            .badge(profile.id == model.activeProfileID ? Text("Active") : nil)
+                        // .tag must be the outermost modifier, or the List cannot match the row.
+                        sidebarRow(profile.name, symbol: profile.symbol, item: .profile(profile.id),
+                                   active: profile.id == model.activeProfileID)
                             .tag(SidebarItem.profile(profile.id))
                     }
+                } header: {
+                    HUDLabel("Profiles", prominent: false)
                 }
-                Section("Kursor") {
-                    Label("Devices", systemImage: "cable.connector").tag(SidebarItem.devices)
-                    Label("Privacy", systemImage: "lock.shield").tag(SidebarItem.privacy)
+                Section {
+                    sidebarRow("Devices", symbol: "cable.connector", item: .devices).tag(SidebarItem.devices)
+                    sidebarRow("Privacy", symbol: "lock.shield", item: .privacy).tag(SidebarItem.privacy)
+                } header: {
+                    HUDLabel("Kursor", prominent: false)
                 }
             }
-            .listItemTint(Theme.accent)
-            .navigationSplitViewColumnWidth(min: 200, ideal: 230)
+            .scrollContentBackground(.hidden)
+            .background(Theme.background.opacity(0.55))
+            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
             .toolbar {
                 ToolbarItem {
                     Button { model.addProfile() } label: { Label("New Profile", systemImage: "plus") }
                 }
             }
         } detail: {
+            Group {
             switch selection {
             case .profile(let id):
                 if let profile = model.profiles.first(where: { $0.id == id }) {
@@ -53,9 +60,12 @@ struct DashboardView: View {
                 ContentUnavailableView("Pick a profile", systemImage: "keyboard",
                                        description: Text("Each profile sets your keyboard and mouse together."))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(GlassBackdrop())
             }
+            }
+            .navigationSplitViewColumnWidth(min: 560, ideal: 670)
         }
+        // One backdrop behind the whole split view, so the sidebar's glass sits on it too.
+        .background(GlassBackdrop())
         // Gaming-gear look: the dashboard always draws dark, whatever the system setting.
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
@@ -79,6 +89,32 @@ struct DashboardView: View {
             guard let id, case .profile = selection, selection != .profile(id) else { return }
             selection = .profile(id)
         }
+    }
+
+    /// A sidebar row: the selected one glows red to blue, the active profile wears an ACTIVE pill.
+    private func sidebarRow(_ title: String, symbol: String, item: SidebarItem, active: Bool = false) -> some View {
+        let selected = selection == item
+        return HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .frame(width: 20)
+                .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(Theme.accent))
+            Text(title)
+                .fontWeight(selected ? .semibold : .regular)
+                .foregroundStyle(selected ? .white : .primary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if active { ActivePill() }
+        }
+        // The sidebar ignores listRowBackground, so the selected row paints its own gradient.
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background {
+            if selected {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Theme.accentGradient)
+                    .shadow(color: Theme.blue.opacity(0.25), radius: 3)
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
     }
 }
 
@@ -112,7 +148,6 @@ struct ProfileEditor: View {
                 .padding(Theme.pagePadding)
             }
         }
-        .background(GlassBackdrop())
         .tint(Theme.accent)
         .navigationTitle(profile.name)
         // Autosave: every change is saved (and, for the active profile, sent to the devices)
@@ -465,8 +500,7 @@ struct ProfileHeader: View {
                 .foregroundStyle(.white)
                 .frame(width: 46, height: 46)
                 .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                .shadow(color: Theme.red.opacity(0.35), radius: 10, x: -3)
-                .shadow(color: Theme.blue.opacity(0.45), radius: 12, x: 3)
+                .shadow(color: Theme.blue.opacity(0.22), radius: 6)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HUDLabel("Profile", prominent: false)
@@ -503,7 +537,6 @@ struct ProfileHeader: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .glowRim(cornerRadius: Theme.cardRadius)
     }
 
     /// The mouse's live DPI, as a digital readout.
@@ -516,7 +549,7 @@ struct ProfileHeader: View {
                 Text(dpi.formatted())
                     .font(.system(size: 17, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Theme.blue)
-                    .shadow(color: Theme.blue.opacity(0.6), radius: 6)
+                    .shadow(color: Theme.blue.opacity(0.3), radius: 3)
             }
             .accessibilityElement(children: .combine)
         }
@@ -532,7 +565,7 @@ struct ActivePill: View {
             .foregroundStyle(.white)
             .padding(.horizontal, 8).padding(.vertical, 3)
             .background(Capsule().fill(Theme.accentGradient))
-            .shadow(color: Theme.blue.opacity(0.6), radius: 6)
+            .shadow(color: Theme.blue.opacity(0.3), radius: 3)
             .accessibilityLabel("Active profile")
     }
 }
@@ -632,7 +665,6 @@ struct PrivacyView: View {
                 .padding(Theme.pagePadding)
             }
         }
-        .background(GlassBackdrop())
         .tint(Theme.accent)
         .navigationTitle("Privacy")
         .onAppear {
@@ -648,7 +680,7 @@ struct PrivacyView: View {
                 .frame(width: 32, height: 32)
                 .background(item.tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(item.tint.opacity(0.4), lineWidth: 0.75))
-                .shadow(color: item.tint.opacity(0.35), radius: 6)
+                .shadow(color: item.tint.opacity(0.18), radius: 3)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(item.title).font(.system(.headline, design: .rounded))
@@ -657,7 +689,7 @@ struct PrivacyView: View {
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .tracking(1)
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .glassSurface(in: Capsule())
+                        .glassSurface(in: Capsule(), lift: false)
                 }
                 Text(item.detail)
                     .font(.callout)
@@ -793,7 +825,7 @@ struct DPIScroller: View {
             }
             .frame(width: pillWidth, height: 56)
             .foregroundStyle(selected ? Color.white : Color.primary)
-            .shadow(color: selected ? Theme.blue.opacity(0.6) : .clear, radius: 10)
+            .shadow(color: selected ? Theme.blue.opacity(0.3) : .clear, radius: 5)
             .glassPill(tinted: selected)
             .contentShape(Capsule())
         }
@@ -827,7 +859,7 @@ struct SoundMeterView: View {
                         .help("The colour the mouse is showing")
                 }
                 .padding(12)
-                .glassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .glassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), lift: false)
                 Text("If the bars stay still while music plays, turn on Kursor in System Settings › Privacy & Security › Screen & System Audio Recording.")
                     .font(.caption2).foregroundStyle(.secondary)
             }

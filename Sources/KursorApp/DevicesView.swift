@@ -21,7 +21,6 @@ struct DevicesView: View {
                 .padding(Theme.pagePadding)
             }
         }
-        .background(GlassBackdrop())
         .tint(Theme.accent)
         .navigationTitle("Devices")
     }
@@ -60,8 +59,8 @@ struct DeviceCard: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .glowRim(cornerRadius: Theme.cardRadius, strength: device.connected ? 1 : 0.4)
+        .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous),
+                      rimStrength: device.connected ? 1 : 0.4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(isKeyboard ? "Keyboard" : "Mouse")
     }
@@ -81,8 +80,8 @@ struct DeviceCard: View {
             Image(systemName: isKeyboard ? "keyboard" : "computermouse")
                 .font(.system(size: 54, weight: .light))
                 .foregroundStyle(fill)
-                .shadow(color: device.connected ? glow.opacity(0.8) : .clear, radius: 12)
-                .shadow(color: device.connected ? glow.opacity(0.4) : .clear, radius: 28)
+                .shadow(color: device.connected ? glow.opacity(0.4) : .clear, radius: 6)
+                .shadow(color: device.connected ? glow.opacity(0.2) : .clear, radius: 14)
             HUDLabel(isKeyboard ? "KBD" : "PTR", prominent: false)
                 .padding(10)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -209,8 +208,7 @@ struct ScanBar: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
-        .glassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .glowRim(cornerRadius: 16, strength: 0.6)
+        .glassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), rimStrength: 0.7)
     }
 }
 

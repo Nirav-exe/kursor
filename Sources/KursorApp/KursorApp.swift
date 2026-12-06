@@ -31,7 +31,9 @@ struct KursorApp: App {
         Window("Kursor", id: "dashboard") {
             DashboardView()
                 .environmentObject(model)
-                .frame(minWidth: 860, minHeight: 600)
+                // No .frame(minWidth:) here: a minimum on the whole split view stopped the page from
+                // shrinking while the sidebar opened, so it overflowed and snapped. The columns carry
+                // their own minimums instead (sidebar 200, detail 560).
                 .tint(Theme.accent)
         }
         .windowResizability(.contentMinSize)

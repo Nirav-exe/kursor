@@ -21,12 +21,25 @@ enum Theme {
     /// Near-black blue: the dashboard always draws dark, like gaming-gear software.
     static let background = Color(hex: 0x0A0D12)
 
-    /// A dark tint for glass over the near-black page.
-    static let glassTint = Color(hex: 0x141A24).opacity(0.55)
+    /// A light tint, as on nirav-blog's desktop glass (rgba(18, 38, 31, 0.22)): the glows and grid
+    /// behind a card show through.
+    static let glassTint = Color(hex: 0x141A24).opacity(0.2)
 
-    /// Thin glowing card outline, red at the top left fading to blue.
-    static let rim = LinearGradient(colors: [red.opacity(0.45), blue.opacity(0.15), blue.opacity(0.45)],
-                                    startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// The specular edge from nirav-blog: light catches the top-left and bottom-right corners;
+    /// along the sides the logo's red and blue show faintly.
+    static let rim = LinearGradient(stops: [
+        .init(color: .white.opacity(0.55), location: 0),
+        .init(color: red.opacity(0.18), location: 0.22),
+        .init(color: blue.opacity(0.14), location: 0.7),
+        .init(color: .white.opacity(0.4), location: 1),
+    ], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
+
+    /// Light inside the glass: brighter at the top, clear in the middle, a little at the bottom.
+    static let sheen = LinearGradient(stops: [
+        .init(color: .white.opacity(0.12), location: 0),
+        .init(color: .white.opacity(0), location: 0.45),
+        .init(color: .white.opacity(0.04), location: 1),
+    ], startPoint: .top, endPoint: .bottom)
 
     static let cardRadius: CGFloat = 20
     static let gap: CGFloat = 12
@@ -40,10 +53,10 @@ struct GlassBackdrop: View {
     var body: some View {
         ZStack {
             Theme.background
-            RadialGradient(colors: [Theme.red.opacity(0.16), .clear], center: .topLeading,
-                           startRadius: 0, endRadius: 560)
-            RadialGradient(colors: [Theme.blue.opacity(0.20), .clear], center: .bottomTrailing,
-                           startRadius: 0, endRadius: 620)
+            RadialGradient(colors: [Theme.red.opacity(0.24), .clear], center: .topLeading,
+                           startRadius: 0, endRadius: 600)
+            RadialGradient(colors: [Theme.blue.opacity(0.28), .clear], center: .bottomTrailing,
+                           startRadius: 0, endRadius: 680)
             TechGrid()
         }
         .ignoresSafeArea()
@@ -78,9 +91,31 @@ struct TechGrid: View {
 }
 
 extension View {
-    /// A glass panel in the given shape. Native Liquid Glass on macOS 26+, frosted material before.
+    /// A glass panel in the given shape, lit like nirav-blog's desktop glass: a light tint, a sheen
+    /// from the top, a soft inner glow and a specular rim. Native Liquid Glass on macOS 26+,
+    /// frosted material before. Everything here is static: nothing redraws while idle.
+    func glassSurface<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false,
+                                rimStrength: Double = 1, lift: Bool = true) -> some View {
+        baseGlass(in: shape, tint: tint, interactive: interactive)
+            .overlay {
+                ZStack {
+                    shape.fill(Theme.sheen)
+                    // Inner glow: a blurred light line kept inside the shape.
+                    shape.stroke(Color.white.opacity(0.10), lineWidth: 10).blur(radius: 7)
+                    // The gradient goes through a stroke-shaped mask: a gradient *stroke* here made
+                    // the split view snap instead of animating when the sidebar opened.
+                    Rectangle().fill(Theme.rim)
+                        .mask(shape.stroke(Color.white, lineWidth: 1.25))
+                        .opacity(rimStrength)
+                }
+                .clipShape(shape)
+                .allowsHitTesting(false)
+            }
+            .shadow(color: .black.opacity(lift ? 0.42 : 0), radius: 16, y: 12)
+    }
+
     @ViewBuilder
-    func glassSurface<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+    private func baseGlass<S: Shape>(in shape: S, tint: Color?, interactive: Bool) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
             self.glassEffect(Glass.regular.tint(tint ?? Theme.glassTint).interactive(interactive), in: shape)
@@ -94,27 +129,14 @@ extension View {
 
     private func fallbackGlass<S: Shape>(in shape: S, tint: Color?) -> some View {
         self
-            .background(.ultraThinMaterial, in: shape)
             .background((tint ?? Theme.glassTint), in: shape)
-            .overlay(shape.stroke(Color.white.opacity(0.08), lineWidth: 1))
-            .shadow(color: .black.opacity(0.5), radius: 15, y: 10)
+            .background(.ultraThinMaterial, in: shape)
     }
 
     func glassCard() -> some View {
         padding(Theme.cardPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-            .glowRim(cornerRadius: Theme.cardRadius)
-    }
-
-    /// The thin red-to-blue outline every card wears.
-    func glowRim(cornerRadius: CGFloat, strength: Double = 1) -> some View {
-        overlay(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(Theme.rim, lineWidth: 1)
-                .opacity(strength)
-                .allowsHitTesting(false)
-        )
     }
 
     /// `.glass` / `.glassProminent` buttons on macOS 26+, bordered before.
@@ -126,7 +148,7 @@ extension View {
             // chip shrank. Glass over a red-to-blue capsule keeps the size and glows instead.
             if prominent {
                 self.buttonStyle(.glass).tint(nil).foregroundStyle(.white)
-                    .background(Capsule().fill(Theme.accentGradient).shadow(color: Theme.blue.opacity(0.55), radius: 8))
+                    .background(Capsule().fill(Theme.accentGradient).shadow(color: Theme.blue.opacity(0.28), radius: 4))
             }
             else { self.buttonStyle(.glass).tint(nil) }
         } else {
@@ -191,7 +213,7 @@ struct CardHeader: View {
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
                 .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .shadow(color: Theme.blue.opacity(0.45), radius: 6)
+                .shadow(color: Theme.blue.opacity(0.22), radius: 3)
             HUDLabel(title)
         }
         .padding(.bottom, 2)
@@ -230,8 +252,7 @@ struct StatusLight: View {
             .fill(on ? color : Color.secondary.opacity(0.35))
             .frame(width: size, height: size)
             .overlay(Circle().stroke(.white.opacity(on ? 0.5 : 0.15), lineWidth: 0.5))
-            .shadow(color: on ? color.opacity(0.9) : .clear, radius: size * 0.6)
-            .shadow(color: on ? color.opacity(0.5) : .clear, radius: size * 1.4)
+            .shadow(color: on ? color.opacity(0.5) : .clear, radius: size * 0.5)
             .accessibilityHidden(true)
     }
 }
