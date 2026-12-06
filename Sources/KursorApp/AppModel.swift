@@ -115,6 +115,49 @@ final class AppModel: ObservableObject {
         syncSound()
     }
 
+    private var isShutDown = false
+
+    /// Stops everything Kursor runs so the process can exit cleanly: the audio tap, keyboard
+    /// live mode, Dynamic Lighting control, every timer and observer, the device watcher and
+    /// the HID connections. Waits briefly for queued device writes. Safe to call twice.
+    /// Kursor has no login item, launch agent or helper, so after this nothing keeps running.
+    func shutdown() {
+        guard !isShutDown else { return }
+        isShutDown = true
+
+        sound.configure(style: nil, brightness: 1)   // stops the tap and its aggregate device
+        mouseFollowsSound = false
+        stopLiveKeys()                               // ends keyboard live mode (endDirect)
+        keysKeepAlive?.invalidate(); keysKeepAlive = nil
+        backupTimer?.invalidate(); backupTimer = nil
+        deviceWatcher = nil
+        if let appObserver { NSWorkspace.shared.notificationCenter.removeObserver(appObserver) }
+        appObserver = nil
+
+        let mouse = mouse, keyboard = keyboard
+        let lamps = [lampKeyboard, lampMouse].compactMap { $0 }
+        self.mouse = nil; self.keyboard = nil; lampKeyboard = nil; lampMouse = nil
+        lampVisualizer = nil; keyVisualizer = nil
+
+        // Let queued writes finish (bounded, so a stuck device cannot hold up quitting), then
+        // hand Dynamic Lighting back to the devices and close every HID connection.
+        let drained = DispatchGroup()
+        for queue in [liveKeys, hardware] {
+            drained.enter()
+            queue.async { drained.leave() }
+        }
+        _ = drained.wait(timeout: .now() + 1.5)
+        lamps.forEach { $0.close() }
+        mouse?.channel.device.close()
+        keyboard?.device.close()
+    }
+
+    /// The power button: shuts down, then exits (the menu bar icon goes with the process).
+    func quit() {
+        shutdown()
+        NSApp.terminate(nil)
+    }
+
     var activeProfile: Profile? {
         profiles.first { $0.id == activeProfileID }
     }

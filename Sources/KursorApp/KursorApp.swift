@@ -8,6 +8,13 @@ extension Notification.Name {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Set by the app so Cmd-Q, the power button and logging out all run the same cleanup.
+    @MainActor var onTerminate: (() -> Void)?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { onTerminate?() }
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         NotificationCenter.default.post(name: .showDashboard, object: nil)
         return true
@@ -24,7 +31,9 @@ struct KursorApp: App {
             MenuBarView()
                 .environmentObject(model)
         } label: {
+            // The icon is created at launch and lives for the whole run, so hook quitting here.
             MenuBarIcon()
+                .onAppear { appDelegate.onTerminate = { [model] in model.shutdown() } }
         }
         .menuBarExtraStyle(.window)
 

@@ -37,6 +37,13 @@ struct DashboardView: View {
             }
             .environment(\.sidebarRowSize, .large)
             .tint(.gray)
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    QuitButton()
+                    Spacer()
+                }
+                .padding(12)
+            }
             .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 300)
             .toolbar {
                 ToolbarItem {
@@ -870,5 +877,42 @@ struct UntestedTag: View {
             .background(Capsule().fill(Theme.butter.opacity(0.25)))
             .foregroundStyle(Theme.butter)
             .help("Should work, not tried on this model yet.")
+    }
+}
+
+
+/// Power button that quits Kursor completely (menu bar icon included); nothing stays in the background.
+struct QuitButton: View {
+    @EnvironmentObject private var model: AppModel
+    /// The menu bar panel shows the words too; the sidebar shows just the icon.
+    var showsTitle = false
+
+    var body: some View {
+        Button { model.quit() } label: {
+            if showsTitle {
+                Label("Quit Kursor", systemImage: "power")
+            } else {
+                Image(systemName: "power")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.red)
+                    .frame(width: 30, height: 30)
+                    .contentShape(Circle())
+            }
+        }
+        .modifier(QuitButtonStyle(showsTitle: showsTitle))
+        .help("Quit Kursor")
+        .accessibilityLabel("Quit Kursor")
+    }
+}
+
+private struct QuitButtonStyle: ViewModifier {
+    let showsTitle: Bool
+
+    func body(content: Content) -> some View {
+        if showsTitle {
+            content.glassButton()
+        } else {
+            content.buttonStyle(.plain).glassSurface(in: Circle(), interactive: true, lift: false)
+        }
     }
 }

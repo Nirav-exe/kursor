@@ -68,8 +68,7 @@ struct MenuBarView: View {
                     }
                     .glassButton(prominent: true)
                     Spacer()
-                    Button("Quit") { NSApp.terminate(nil) }
-                        .glassButton()
+                    QuitButton(showsTitle: true)
                 }
                 .buttonBorderShape(.capsule)
             }
