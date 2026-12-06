@@ -1,39 +1,44 @@
-# Kursor design: Liquid Glass
+# Kursor design: dark gaming gear, on Liquid Glass
 
-Kursor's dashboard and menu bar panel use Apple's native Liquid Glass (SwiftUI
-`glassEffect`, `GlassEffectContainer`, `.glass` / `.glassProminent` buttons) on
-macOS 26 and later. On macOS 15 the same views fall back to `.ultraThinMaterial`
-with a thin light rim. The look borrows the tokens of the phone view in
-nirav-blog (`static/css/main.css`), so both feel like one family.
+Kursor's dashboard always draws dark, like the software that comes with gaming mice and
+keyboards. Cards are native Liquid Glass (SwiftUI `glassEffect`, `GlassEffectContainer`,
+`.glass` buttons) on macOS 26 and later, tinted dark; on macOS 15 they fall back to
+`.ultraThinMaterial`. The accents come from the |< logo: red for the keyboard, blue for the
+mouse, and a red-to-blue gradient for active and selected states.
 
-## Tokens taken from nirav-blog
+## Tokens (`Theme` in `GlassTheme.swift`)
 
-| Token | nirav-blog | Kursor (`Theme` in `GlassTheme.swift`) |
+| Token | Value | Used for |
 | --- | --- | --- |
-| Background, dark | `--bg: #12261f` (forest green) | `Theme.background` dark |
-| Background, light | `#d6e2da` | `Theme.background` light |
-| Text | `--fg: #f1ecda` cream / `#14201b` | system primary (adapts) |
-| Accent | `--mint: #9fd9b8` | `Theme.mint`, the app tint |
-| Second accents | `--sky: #8ec5ec`, `--butter: #f3d36b`, `--pink: #f2a1b8` | `Theme.sky`, `Theme.butter`, `Theme.pink` (background glows, focus) |
-| Glass tint | `rgba(18, 38, 31, 0.22)` dark, `rgba(255,255,255,0.26)` light | `Theme.glassTint` |
-| Rim | 1 px, `rgba(241, 236, 218, 0.16)`, specular top-left | system glass rim; fallback 1 px white 16 % stroke |
-| Shape | pills, `border-radius: 999px` | `Capsule()` for chips and buttons; cards `cornerRadius 22` |
-| Shadow | `0 10px 30px rgba(0,0,0,.35)` | system glass; fallback `shadow(radius 15, y 10, 35 %)` |
-| Spacing | 6 / 14 / 16 / 24 px | `Theme.gap` 14, card padding 16, page padding 24 |
-| Type | Bricolage Grotesque, Courier Prime labels | SF Pro Rounded for titles, SF Mono for small labels |
+| `Theme.background` | `#0A0D12` near-black blue | the page, with a red glow top left and a blue glow bottom right |
+| `TechGrid` | 28 pt grid, white 3.5 % lines, 8 % dots | faint grid over the page (and inside device cards); drawn once, never animated |
+| `Theme.red` / `Theme.blue` | `#FF4D54` / `#4285FF` | keyboard / mouse accents, glows |
+| `Theme.accentGradient` | red to blue, top left to bottom right | selected chips and buttons, the Active pill, card-header tiles |
+| `Theme.live` | `#4BE08A` | glowing status lights (connected, permission on) |
+| `Theme.rim` | red 45 % to blue 15 % to blue 45 % | 1 pt glowing outline on every card |
+| `Theme.glassTint` | `#141A24` at 55 % | dark glass |
+| Type | SF Pro Rounded for titles; SF Mono for HUD labels (uppercase, tracking 1.2 to 1.6) and every number or ID | |
+| Shape | cards `cornerRadius 20`, capsules for chips and buttons | |
+| Spacing | gap 12, card padding 16, page padding 24 | |
+
+Selected buttons are `.glass` over a red-to-blue capsule, not `.glassProminent`, which drew
+smaller than its neighbours.
 
 ## Layout
 
-- Detail pane: a forest-green backdrop with soft mint and sky glows, so the glass
-  has something to bend.
-- Top: a glass pill per device with a green or grey dot and its status.
-- Cards: Keyboard (live colour swatch, mode, colour, brightness), Mouse lighting,
-  Mouse DPI (levels as glass chips; the selected chip is the active level, and a
-  sideways scroller of presets below sets it: the centred pill is mint-tinted glass,
-  the others clear glass over a colour band), Auto-switch, and actions as glass buttons.
-- In a sound style, the Keyboard card shows a live Bass / Mid / Treble meter and a dot
-  in the colour the mouse is showing.
-- Menu bar panel: profiles as glass pills, device status card, glass buttons.
+- Profile page: a header strip (profile icon in a gradient tile, name, a glowing ACTIVE pill,
+  a status light per device, the mouse's live DPI readout, Scan again), then cards with HUD
+  headers: Name & icon, Keyboard, Mouse lighting, Mouse DPI (levels as glass chips, a sideways
+  preset scroller over a red-to-blue band), Auto-switch, and the actions.
+- In a sound style, the Keyboard card shows a live Bass / Mid / Treble meter (red, violet, blue).
+- Devices page: one large card per device. A grid panel with the device's symbol glowing in its
+  current light colour (dim when disconnected), the name, a connection pill (Connected · USB,
+  Receiver or Bluetooth, or Not connected), a spec grid (protocol, USB ID, profile, DPI, lighting)
+  and capability chips. A disconnected card shows a hint and the supported families. Below: a bar
+  with Scan again, the last scan time and an Input Monitoring status light. Device facts are
+  collected in `AppModel.refreshDevices`, never per redraw.
+- Privacy page: the same cards, with icons in tinted rounded tiles.
+- Menu bar panel: unchanged layout, accent tint and glowing status lights.
 
 ## Logo
 
