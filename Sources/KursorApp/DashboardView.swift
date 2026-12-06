@@ -38,7 +38,8 @@ struct DashboardView: View {
             .environment(\.sidebarRowSize, .large)
             .tint(.gray)
             .safeAreaInset(edge: .bottom) {
-                HStack {
+                HStack(spacing: 10) {
+                    CoffeeButton()
                     QuitButton()
                     Spacer()
                 }
@@ -938,6 +939,39 @@ private struct QuitButtonStyle: ViewModifier {
             content.glassButton()
         } else {
             content.buttonStyle(.plain).glassSurface(in: Circle(), interactive: true, lift: false)
+        }
+    }
+}
+
+/// Opens Nirav's Buy Me a Coffee page in the default browser. Kursor itself makes no network
+/// connection; macOS hands the link to the browser.
+struct CoffeeButton: View {
+    static let url = URL(string: "https://buymeacoffee.com/niravniyarb")!
+    static let yellow = Color(hex: 0xFFDD00)
+    /// The menu bar panel shows the words too; the sidebar shows just the round logo.
+    var showsTitle = false
+
+    var body: some View {
+        if showsTitle {
+            Button { NSWorkspace.shared.open(Self.url) } label: {
+                Label("Buy me a coffee", systemImage: "cup.and.saucer.fill")
+            }
+            .glassButton()
+            .help("Buy me a coffee")
+        } else {
+            Button { NSWorkspace.shared.open(Self.url) } label: {
+                Image(systemName: "cup.and.saucer.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.black)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(Self.yellow))
+                    .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1))
+                    .shadow(color: Self.yellow.opacity(0.35), radius: 5)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Buy me a coffee")
+            .accessibilityLabel("Buy me a coffee")
         }
     }
 }

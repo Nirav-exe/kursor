@@ -68,6 +68,7 @@ struct MenuBarView: View {
                     }
                     .glassButton(prominent: true)
                     Spacer()
+                    CoffeeButton()
                     QuitButton(showsTitle: true)
                 }
                 .buttonBorderShape(.capsule)
