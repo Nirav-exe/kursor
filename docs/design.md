@@ -15,11 +15,20 @@ mouse, and a red-to-blue gradient for active and selected states.
 | `Theme.red` / `Theme.blue` | `#FF4D54` / `#4285FF` | keyboard / mouse accents, glows |
 | `Theme.accentGradient` | red to blue, top left to bottom right | selected chips and buttons, the Active pill, card-header tiles |
 | `Theme.live` | `#4BE08A` | glowing status lights (connected, permission on) |
-| `Theme.rim` | red 45 % to blue 15 % to blue 45 % | 1 pt glowing outline on every card |
-| `Theme.glassTint` | `#141A24` at 55 % | dark glass |
+| `Theme.rim` | white 55 % top left, faint red and blue along the sides, white 40 % bottom right | 1.25 pt specular rim on every glass surface, as on nirav-blog's desktop glass |
+| `Theme.sheen` | white 12 % at the top, clear by 45 %, 4 % at the bottom | light inside the glass |
+| `Theme.glassTint` | `#141A24` at 20 % | light tint, so the glows and grid show through (nirav-blog uses 22 %) |
 | Type | SF Pro Rounded for titles; SF Mono for HUD labels (uppercase, tracking 1.2 to 1.6) and every number or ID | |
 | Shape | cards `cornerRadius 20`, capsules for chips and buttons | |
 | Spacing | gap 12, card padding 16, page padding 24 | |
+
+Glows are kept subtle: status lights, the ACTIVE pill, selected chips and device icons use
+shadows of radius 3 to 6 at 20 to 50 % opacity.
+
+The rim is a gradient drawn through a stroke-shaped mask, not a gradient stroke: a gradient
+stroke made the split view snap instead of animating when the sidebar opened. For the same
+reason the window has no `.frame(minWidth:)` on the split view; the sidebar (min 220) and the
+detail column (min 560) carry their own minimums.
 
 Selected buttons are `.glass` over a red-to-blue capsule, not `.glassProminent`, which drew
 smaller than its neighbours.
@@ -37,6 +46,9 @@ smaller than its neighbours.
   and capability chips. A disconnected card shows a hint and the supported families. Below: a bar
   with Scan again, the last scan time and an Input Monitoring status light. Device facts are
   collected in `AppModel.refreshDevices`, never per redraw.
+- Sidebar: dark, over the same backdrop, with HUD section headers (PROFILES, KURSOR); the
+  selected row paints its own red-to-blue capsule (the sidebar ignores `listRowBackground`), and
+  the active profile carries a compact ACTIVE pill.
 - Privacy page: the same cards, with icons in tinted rounded tiles.
 - Menu bar panel: unchanged layout, accent tint and glowing status lights.
 
