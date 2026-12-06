@@ -24,6 +24,24 @@ public final class LampArrayDriver: DeviceDriver, @unchecked Sendable {
         ])
     }
 
+    /// Picks a Dynamic Lighting keyboard and mouse, keeping drivers that are already open
+    /// (re-opening would hand the lights back to the device and re-read every lamp).
+    /// Pass `needKeyboard: false` when a natively supported keyboard is connected, and the same for the mouse.
+    public static func connect(keeping current: [LampArrayDriver], needKeyboard: Bool, needMouse: Bool)
+        -> (keyboard: LampArrayDriver?, mouse: LampArrayDriver?) {
+        guard needKeyboard || needMouse else { return (nil, nil) }
+        func key(_ device: HIDDevice) -> String { "\(device.vendorID):\(device.productID):\(device.locationID)" }
+        let present = findAll()
+        let presentKeys = Set(present.map(key))
+        var drivers = current.filter { presentKeys.contains(key($0.device)) }
+        let openKeys = Set(drivers.map { key($0.device) })
+        for device in present where !openKeys.contains(key(device)) {
+            if let driver = try? LampArrayDriver(device: device) { drivers.append(driver) }
+        }
+        return (needKeyboard ? drivers.first { $0.kind == .keyboard } : nil,
+                needMouse ? drivers.first { $0.kind == .mouse } : nil)
+    }
+
     /// Opens the device and reads its layout: lamp count, then each lamp's position and colour levels.
     public init(device: HIDDevice) throws {
         let codec = try LampArrayProtocol(descriptor: HIDReportDescriptor(device.reportDescriptor))
@@ -92,6 +110,16 @@ public final class LampArrayDriver: DeviceDriver, @unchecked Sendable {
     /// Which visualiser column each lamp belongs to, by its position from left to right.
     public func columns(count: Int) -> [Int: Int] {
         LampArrayProtocol.columns(for: lamps, count: count)
+    }
+
+    /// Each lamp's column and row (row 0 at the top), by its position.
+    public func grid(columns: Int, rows: Int) -> [Int: (column: Int, row: Int)] {
+        LampArrayProtocol.grid(for: lamps, columns: columns, rows: rows)
+    }
+
+    /// The shortest time between colour updates the device accepts, at least 1/25 s.
+    public var frameInterval: TimeInterval {
+        max(1.0 / 25, Double(attributes.minUpdateInterval) / 1_000_000)
     }
 
     // MARK: Profiles

@@ -50,6 +50,14 @@ final class AppModel: ObservableObject {
     private let store = ProfileStore()
     private var mouse: G502Driver?
     private var keyboard: EvoFoxRoninDriver?
+    /// Dynamic Lighting devices stand in when no Logitech mouse or Evision keyboard is connected.
+    private var lampKeyboard: LampArrayDriver?
+    private var lampMouse: LampArrayDriver?
+    private var lampVisualizer: KeyboardVisualizer?
+    private var lampLayout: [Int: (column: Int, row: Int)] = [:]
+    private var lampBusy = false
+    private var lampLastSent = Date.distantPast
+    private var lampCount = 0
     private let hardware = DispatchQueue(label: "kursor.hardware")
     private var tracker = ConnectionTracker()
     /// The keyboard writes its lighting to its own memory, so keep writes a second apart.
@@ -130,6 +138,8 @@ final class AppModel: ObservableObject {
     /// Puts the keyboard in live mode: Kursor sets each key's colour per frame, in RAM only.
     private func startLiveKeys(style: SoundStyle, brightness: Double) {
         keyboardFollowsSound = true
+        lampVisualizer?.style = style
+        lampVisualizer?.brightness = brightness
         if keyVisualizer != nil {
             keyVisualizer?.style = style
             keyVisualizer?.brightness = brightness
@@ -155,12 +165,14 @@ final class AppModel: ObservableObject {
         guard keyboardFollowsSound else { return }
         keyboardFollowsSound = false
         keyVisualizer = nil
+        lampVisualizer = nil
         keysKeepAlive?.invalidate()
         keysKeepAlive = nil
         if let keyboard { liveKeys.async { try? keyboard.endDirect() } }
     }
 
     private func showLiveKeys(_ levels: SoundLevels) {
+        if keyboard == nil, let lampKeyboard { return showLiveLamps(levels, on: lampKeyboard) }
         guard keyboardFollowsSound, let keyboard, var visualizer = keyVisualizer else { return }
         let colors = visualizer.frame(levels)   // advance falling notes even when a frame is skipped
         keyVisualizer = visualizer
@@ -187,16 +199,48 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The keyboard visualiser on a Dynamic Lighting device: 16 columns spread over its lamps
+    /// by position, at no more than the device's own update rate.
+    private func showLiveLamps(_ levels: SoundLevels, on lamps: LampArrayDriver) {
+        guard keyboardFollowsSound, let profile = activeProfile,
+              case .soundReactive(let style) = profile.keyboard.lighting else { return }
+        if lampVisualizer == nil {
+            let columns = 16
+            lampVisualizer = KeyboardVisualizer(mapSize: columns * EvisionProtocol.rowsPerColumn, style: style,
+                                                brightness: profile.keyboard.brightness)
+            lampLayout = lamps.grid(columns: columns, rows: KeyboardVisualizer.rows)
+        }
+        guard var visualizer = lampVisualizer else { return }
+        let colors = visualizer.frame(levels)
+        lampVisualizer = visualizer
+        let now = Date()
+        guard !lampBusy, now.timeIntervalSince(lampLastSent) >= lamps.frameInterval else { return }
+        lampBusy = true
+        lampLastSent = now
+        let layout = lampLayout
+        liveKeys.async { [weak self] in
+            try? lamps.show { lamp in
+                guard let spot = layout[lamp.id] else { return KursorCore.RGBColor(red: 0, green: 0, blue: 0) }
+                let index = EvisionProtocol.ledIndex(column: spot.column, row: spot.row)
+                return colors.indices.contains(index) ? colors[index] : KursorCore.RGBColor(red: 0, green: 0, blue: 0)
+            }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.lampBusy = false } }
+        }
+    }
+
     /// Sends one frame of colour to the mouse, skipping frames while the last is still being sent.
     private func showLiveMouseColor(_ color: KursorCore.RGBColor) {
         let now = Date()
-        guard mouseFollowsSound, !mouseLiveBusy, let mouse, now.timeIntervalSince(mouseLastSent) >= 1.0 / 20,
+        let native = mouse
+        let lamps = native == nil ? lampMouse : nil
+        guard mouseFollowsSound, !mouseLiveBusy, native != nil || lamps != nil,
+              now.timeIntervalSince(mouseLastSent) >= max(1.0 / 20, lamps?.frameInterval ?? 0),
               color != mouseLastColor else { return }
         mouseLiveBusy = true
         mouseLastSent = now
         mouseLastColor = color
         hardware.async { [weak self] in
-            try? mouse.showLive(color)
+            if let native { try? native.showLive(color) } else { try? lamps?.showSolid(color) }
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.mouseLiveBusy = false } }
         }
     }
@@ -249,6 +293,7 @@ final class AppModel: ObservableObject {
     // MARK: Devices
 
     func refreshDevices() {
+        let openLamps = [lampKeyboard, lampMouse].compactMap { $0 }
         hardware.async { [weak self] in
             var mouseError: Error?
             var keyboardError: Error?
@@ -258,9 +303,15 @@ final class AppModel: ObservableObject {
             do { keyboard = try EvoFoxRoninDriver.connect() } catch { keyboard = nil; keyboardError = error }
             let dpi = try? mouse?.currentDPI()
             let capability = try? mouse?.dpiCapability()
+            let lamps = LampArrayDriver.connect(keeping: openLamps, needKeyboard: keyboard == nil, needMouse: mouse == nil)
+            let lampCount = LampArrayDriver.findAll().count
             Task { @MainActor in
                 guard let self else { return }
                 self.mouse = mouse
+                if self.lampKeyboard !== lamps.keyboard { self.lampVisualizer = nil }
+                self.lampKeyboard = lamps.keyboard
+                self.lampMouse = lamps.mouse
+                self.lampCount = lampCount
                 let keyboardChanged = self.keyboard !== keyboard
                 self.keyboard = keyboard
                 if keyboardChanged, self.keyboardFollowsSound {
@@ -269,20 +320,34 @@ final class AppModel: ObservableObject {
                     self.syncSound()
                 }
                 if let capability { self.dpiCapability = capability }
-                self.setStatus(.mouse, name: mouse?.displayName ?? "Logitech mouse", connected: mouse != nil,
-                               detail: mouse != nil ? "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")"
-                                   : Self.notConnectedDetail(mouseError),
-                               untested: !(mouse?.isConfirmed ?? true))
-                self.setStatus(.keyboard, name: keyboard?.displayName ?? "Evision keyboard", connected: keyboard != nil,
-                               detail: keyboard != nil ? "Connected" : Self.notConnectedDetail(keyboardError),
-                               untested: !(keyboard?.isConfirmed ?? true))
+                if let mouse {
+                    self.setStatus(.mouse, name: mouse.displayName, connected: true,
+                                   detail: "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")",
+                                   untested: !mouse.isConfirmed)
+                } else if let lampMouse = lamps.mouse {
+                    self.setStatus(.mouse, name: lampMouse.displayName, connected: true,
+                                   detail: "Connected, Dynamic Lighting", untested: true)
+                } else {
+                    self.setStatus(.mouse, name: "Logitech mouse", connected: false,
+                                   detail: Self.notConnectedDetail(mouseError))
+                }
+                if let keyboard {
+                    self.setStatus(.keyboard, name: keyboard.displayName, connected: true, detail: "Connected",
+                                   untested: !keyboard.isConfirmed)
+                } else if let lampKeyboard = lamps.keyboard {
+                    self.setStatus(.keyboard, name: lampKeyboard.displayName, connected: true,
+                                   detail: "Connected, Dynamic Lighting", untested: true)
+                } else {
+                    self.setStatus(.keyboard, name: "Evision keyboard", connected: false,
+                                   detail: Self.notConnectedDetail(keyboardError))
+                }
                 if [mouseError, keyboardError].contains(where: Self.isBlockedByInputMonitoring) {
                     self.askForInputMonitoring()
                 }
 
                 var now: Set<DeviceKind> = []
-                if mouse != nil { now.insert(.mouse) }
-                if keyboard != nil { now.insert(.keyboard) }
+                if mouse != nil || lamps.mouse != nil { now.insert(.mouse) }
+                if keyboard != nil || lamps.keyboard != nil { now.insert(.keyboard) }
                 let appeared = self.tracker.update(now)
                 if !appeared.isEmpty, let profile = self.activeProfile {
                     self.apply(profile, to: appeared)
@@ -307,11 +372,13 @@ final class AppModel: ObservableObject {
 
     private func checkPresence() {
         let shown = tracker.connected
+        let lampsShown = lampCount
         hardware.async { [weak self] in
             var present: Set<DeviceKind> = []
             if DeviceFinder.logitechMouse() != nil { present.insert(.mouse) }
             if EvoFoxRoninDriver.findDevice() != nil { present.insert(.keyboard) }
-            guard present != shown else { return }
+            // Dynamic Lighting devices come from any brand; a change in their number means a rescan.
+            guard present != shown || LampArrayDriver.findAll().count != lampsShown else { return }
             Task { @MainActor in self?.refreshDevices() }
         }
     }
@@ -351,8 +418,13 @@ final class AppModel: ObservableObject {
 
     private func apply(_ profile: Profile, to kinds: Set<DeviceKind> = [.mouse, .keyboard]) {
         var drivers: [DeviceDriver] = []
-        if let mouse, kinds.contains(.mouse) { drivers.append(mouse) }
-        if let keyboard, kinds.contains(.keyboard) { drivers.append(keyboard) }
+        // A Dynamic Lighting device stands in only when the native driver isn't connected.
+        var mouseDriver: DeviceDriver? = lampMouse
+        if let mouse { mouseDriver = mouse }
+        var keyboardDriver: DeviceDriver? = lampKeyboard
+        if let keyboard { keyboardDriver = keyboard }
+        if kinds.contains(.mouse), let mouseDriver { drivers.append(mouseDriver) }
+        if kinds.contains(.keyboard), let keyboardDriver { drivers.append(keyboardDriver) }
         let targets = drivers
         guard !targets.isEmpty else {
             lastMessage = "Switched to \(profile.name). No devices connected yet."
