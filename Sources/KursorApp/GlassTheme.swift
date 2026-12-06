@@ -122,10 +122,15 @@ extension View {
     func glassButton(prominent: Bool = false) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
-            if prominent { self.buttonStyle(.glassProminent).tint(Theme.accent).foregroundStyle(.white) }
+            // .glassProminent drew smaller than its .glass neighbours (no padding), so a selected
+            // chip shrank. Glass over a red-to-blue capsule keeps the size and glows instead.
+            if prominent {
+                self.buttonStyle(.glass).tint(nil).foregroundStyle(.white)
+                    .background(Capsule().fill(Theme.accentGradient).shadow(color: Theme.blue.opacity(0.55), radius: 8))
+            }
             else { self.buttonStyle(.glass).tint(nil) }
         } else {
-            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }
+            if prominent { self.buttonStyle(.borderedProminent).tint(Theme.accent) } else { self.buttonStyle(.bordered) }
         }
         #else
         if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }

@@ -15,6 +15,7 @@ struct DevicesView: View {
                             DeviceCard(device: device, profile: model.activeProfile)
                         }
                     }
+                    .fixedSize(horizontal: false, vertical: true)   // both cards as tall as the taller one
                     ScanBar()
                 }
                 .padding(Theme.pagePadding)
@@ -58,7 +59,7 @@ struct DeviceCard: View {
             }
         }
         .padding(18)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .glowRim(cornerRadius: Theme.cardRadius, strength: device.connected ? 1 : 0.4)
         .accessibilityElement(children: .contain)
