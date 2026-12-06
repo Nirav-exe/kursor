@@ -11,7 +11,16 @@ that controls both, switches them together with one click (a Coding, Gaming or M
 profile), and does things neither vendor app does on a Mac, like making both devices
 light up to whatever music is playing. So I built Kursor.
 
-It supports the **EvoFox Ronin TKL (wired)** keyboard and the **Logitech G502 HERO (wired)** mouse.
+## Supported devices
+
+I built and tested Kursor on my own two devices. It also looks for anything that speaks
+the same languages, and marks those **Untested** in the app until someone tries them.
+
+| | Tried on my desk | Should work (untested) |
+| --- | --- | --- |
+| Keyboards | EvoFox Ronin TKL (wired) | Other keyboards with an Evision controller (USB vendor 320F). Kursor only takes one on after it answers a read-only handshake, so a board that speaks something else is never written to. |
+| Mice | Logitech G502 HERO (wired) | Logitech mice that speak HID++ 2.0: other G mice on a cable, mice on a LIGHTSPEED, Bolt, Unifying or Nano receiver, and Logitech mice over Bluetooth. Each mouse gets only the controls it has: DPI for all of them, lighting where the mouse supports it. |
+| Any brand | | Keyboards and mice with **Dynamic Lighting** (the HID LampArray standard Windows uses). Kursor sets their colour and brightness, and the music visualiser spreads across their lights by position. These are used when no EvoFox or Logitech device is connected. |
 
 ## Features
 
@@ -71,7 +80,8 @@ active, and never records it. Full details: [SECURITY.md](SECURITY.md).
 Interface   Menu bar  ·  Dashboard window  ·  App watcher (auto-switch)
 Core        Profiles  →  Profile store (JSON)
 Engines     Sound analyser (Core Audio tap)  →  Mouse colour  ·  Keyboard visualiser
-Drivers     EvoFox driver (Evision)  →  HID transport (IOKit)  ←  G502 driver (HID++ 2.0)
+Drivers     Evision keyboards  ·  Logitech mice (HID++ 2.0)  ·  Dynamic Lighting (HID LampArray)
+Transport   HID transport (IOKit)  ·  report descriptor parser
 ```
 
 - `Sources/KursorCore` device protocols, profiles and storage. No UI; unit-tested.
@@ -84,9 +94,14 @@ ported from the MIT-licensed [evofox-ronin](https://github.com/sumitraj-saroj/ev
 project (see NOTICE); the live per-key commands follow the protocol notes in
 [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) and were confirmed on my keyboard.
 
-The G502 speaks Logitech's HID++ 2.0 protocol, implemented here from the public
-documentation in [libratbag](https://github.com/libratbag/libratbag) and
-[Solaar](https://github.com/pwr-Solaar/Solaar).
+Logitech mice speak HID++ 2.0, implemented here from the public documentation in
+[libratbag](https://github.com/libratbag/libratbag) and
+[Solaar](https://github.com/pwr-Solaar/Solaar). The list of Logitech receivers comes from
+Solaar's device list.
+
+Dynamic Lighting follows the LampArray usages in the USB HID Usage Tables (page 0x59) and
+Microsoft's Dynamic Lighting device documentation. Each device describes its own reports,
+so Kursor reads its report descriptor instead of assuming a layout.
 
 ## Probe your devices
 
@@ -102,10 +117,12 @@ swift run kursor-probe keyboard color 00C8FF
 swift run kursor-probe keyboard mode wave
 swift run kursor-probe keyboard direct walk  # live per-key test, one column at a time
 swift run kursor-probe sound spectrum 20     # keyboard and mouse follow the Mac's audio for 20 s
+swift run kursor-probe lamps                 # Dynamic Lighting devices: lamp count and layout
+swift run kursor-probe lamps rainbow         # left-to-right rainbow for 10 s, then back to normal
 ```
 
 If Logitech G HUB is installed, quit it first; it may overwrite Kursor's settings.
 
 ## License
 
-MIT. Not affiliated with Logitech or Amkette (EvoFox).
+MIT. Not affiliated with Logitech, Evision, Amkette (EvoFox) or Microsoft.
