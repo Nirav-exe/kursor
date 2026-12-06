@@ -94,8 +94,13 @@ struct DashboardView: View {
         Label {
             Text(title)
         } icon: {
+            // A fixed box: the sidebar scales symbols up to its row size, so a font alone did not
+            // make them smaller. Wide symbols (game controller, </>) fit the same 14 pt box.
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .medium))
+                .resizable()
+                .scaledToFit()
+                .fontWeight(.medium)
+                .frame(width: 14, height: 14)
                 .foregroundStyle(.blue)
         }
     }
@@ -479,10 +484,10 @@ struct ProfileHeader: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: profile.symbol)
-                .font(.system(size: 20, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 46, height: 46)
-                .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .frame(width: 34, height: 34)
+                .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .shadow(color: Theme.blue.opacity(0.22), radius: 6)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
