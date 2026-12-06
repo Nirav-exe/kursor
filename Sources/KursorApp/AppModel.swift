@@ -9,6 +9,8 @@ struct DeviceStatus: Identifiable, Equatable {
     var name: String
     var connected: Bool
     var detail: String
+    /// A model Kursor supports but hasn't been tried on real hardware yet.
+    var untested = false
 }
 
 @MainActor
@@ -16,8 +18,8 @@ final class AppModel: ObservableObject {
     @Published var profiles: [Profile] = []
     @Published var activeProfileID: UUID?
     @Published var devices: [DeviceStatus] = [
-        DeviceStatus(id: .keyboard, name: "EvoFox Ronin", connected: false, detail: "Not found"),
-        DeviceStatus(id: .mouse, name: "Logitech G502", connected: false, detail: "Not found"),
+        DeviceStatus(id: .keyboard, name: "Evision keyboard", connected: false, detail: "Not found"),
+        DeviceStatus(id: .mouse, name: "Logitech mouse", connected: false, detail: "Not found"),
     ]
     @Published var lastMessage: String?
     /// Switch profiles when an app listed in a profile comes to the front. Saved between launches.
@@ -267,11 +269,13 @@ final class AppModel: ObservableObject {
                     self.syncSound()
                 }
                 if let capability { self.dpiCapability = capability }
-                self.setStatus(.mouse, name: mouse?.displayName ?? "Logitech G502", connected: mouse != nil,
+                self.setStatus(.mouse, name: mouse?.displayName ?? "Logitech mouse", connected: mouse != nil,
                                detail: mouse != nil ? "Connected, \(dpi.map { "\($0) DPI" } ?? "DPI unknown")"
-                                   : Self.notConnectedDetail(mouseError))
-                self.setStatus(.keyboard, name: "EvoFox Ronin", connected: keyboard != nil,
-                               detail: keyboard != nil ? "Connected" : Self.notConnectedDetail(keyboardError))
+                                   : Self.notConnectedDetail(mouseError),
+                               untested: !(mouse?.isConfirmed ?? true))
+                self.setStatus(.keyboard, name: keyboard?.displayName ?? "Evision keyboard", connected: keyboard != nil,
+                               detail: keyboard != nil ? "Connected" : Self.notConnectedDetail(keyboardError),
+                               untested: !(keyboard?.isConfirmed ?? true))
                 if [mouseError, keyboardError].contains(where: Self.isBlockedByInputMonitoring) {
                     self.askForInputMonitoring()
                 }
@@ -305,7 +309,7 @@ final class AppModel: ObservableObject {
         let shown = tracker.connected
         hardware.async { [weak self] in
             var present: Set<DeviceKind> = []
-            if DeviceFinder.g502() != nil { present.insert(.mouse) }
+            if DeviceFinder.logitechMouse() != nil { present.insert(.mouse) }
             if EvoFoxRoninDriver.findDevice() != nil { present.insert(.keyboard) }
             guard present != shown else { return }
             Task { @MainActor in self?.refreshDevices() }
@@ -339,9 +343,10 @@ final class AppModel: ObservableObject {
         return "Could not open: \(error)"
     }
 
-    private func setStatus(_ kind: DeviceKind, name: String, connected: Bool, detail: String) {
+    private func setStatus(_ kind: DeviceKind, name: String, connected: Bool, detail: String, untested: Bool = false) {
         guard let index = devices.firstIndex(where: { $0.id == kind }) else { return }
-        devices[index] = DeviceStatus(id: kind, name: name, connected: connected, detail: detail)
+        devices[index] = DeviceStatus(id: kind, name: name, connected: connected, detail: detail,
+                                      untested: connected && untested)
     }
 
     private func apply(_ profile: Profile, to kinds: Set<DeviceKind> = [.mouse, .keyboard]) {

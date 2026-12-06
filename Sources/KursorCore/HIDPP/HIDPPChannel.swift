@@ -38,7 +38,8 @@ public enum HIDPPFeature: UInt16, CaseIterable, Sendable {
 /// Calls are synchronous and serialised; run them off the main thread.
 public final class HIDPPChannel: @unchecked Sendable {
     public let device: HIDDevice
-    public let deviceIndex: UInt8
+    /// 0xFF for a mouse on a cable or Bluetooth; 1 to 6 for a mouse paired to a USB receiver.
+    public private(set) var deviceIndex: UInt8
     /// Any value 1...15 identifies our requests; 0x0A is arbitrary.
     public let softwareID: UInt8 = 0x0A
 
@@ -60,6 +61,13 @@ public final class HIDPPChannel: @unchecked Sendable {
         device.onInputReport = { [weak self] bytes in self?.receive(bytes) }
         device.acceptedReportIDs = [HIDPPMessage.shortReportID, HIDPPMessage.longReportID]
         try device.open()
+    }
+
+    /// Points the channel at another device behind the same receiver, and forgets cached features.
+    public func use(deviceIndex: UInt8) {
+        callLock.lock(); defer { callLock.unlock() }
+        stateLock.lock(); featureIndexCache = [:]; stateLock.unlock()
+        self.deviceIndex = deviceIndex
     }
 
     /// Messages the device sends on its own (software ID 0), such as button-spy events.

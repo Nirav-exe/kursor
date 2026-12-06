@@ -475,6 +475,7 @@ struct DeviceStrip: View {
                         .fill(device.connected ? Color.green : Color.secondary.opacity(0.4))
                         .frame(width: 8, height: 8)
                     Text(device.name).fontWeight(.medium)
+                    if device.untested { UntestedTag() }
                     Text(device.detail).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -555,9 +556,20 @@ struct DevicesView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         CardHeader(title: "Connected devices", symbol: "cable.connector")
                         ForEach(model.devices) { device in
-                            LabeledContent(device.name) {
+                            LabeledContent {
                                 Label(device.detail, systemImage: device.connected ? "checkmark.circle.fill" : "xmark.circle")
                                     .foregroundStyle(device.connected ? .green : .secondary)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(device.name)
+                                        if device.untested { UntestedTag() }
+                                    }
+                                    if device.untested {
+                                        Text("Should work, not tried on this model yet.")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
                             }
                         }
                     }
@@ -825,5 +837,17 @@ struct SoundMeterView: View {
             .frame(width: 18, height: 60)
             Text(name).font(.system(.caption2, design: .rounded))
         }
+    }
+}
+
+/// Marks a device Kursor supports but hasn't been tried on.
+struct UntestedTag: View {
+    var body: some View {
+        Text("Untested")
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Capsule().fill(Theme.butter.opacity(0.25)))
+            .foregroundStyle(Theme.butter)
+            .help("Should work, not tried on this model yet.")
     }
 }

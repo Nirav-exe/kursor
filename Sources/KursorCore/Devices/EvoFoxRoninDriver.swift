@@ -14,15 +14,18 @@ public enum EvoFoxError: Error, CustomStringConvertible {
     }
 }
 
-/// EvoFox Ronin wired keyboard (Evision controller, USB 0x320F:0x5055).
+/// EvoFox Ronin wired keyboard (Evision controller, USB 0x320F:0x5055), and other keyboards
+/// built on the same Evision controller.
 ///
 /// Lighting settings are stored in the keyboard's own memory, so they survive unplugging.
 /// Because each change is a memory write, Kursor only writes on a real change
 /// (profile switch or edit), never per audio frame.
 public final class EvoFoxRoninDriver: DeviceDriver, @unchecked Sendable {
     public let kind: DeviceKind = .keyboard
-    public let displayName = "EvoFox Ronin"
+    public let displayName: String
     public let device: HIDDevice
+    /// True for models tried on real hardware; others are shown as untested.
+    public let isConfirmed: Bool
 
     private let callLock = NSLock()
     private let stateLock = NSLock()
@@ -32,6 +35,9 @@ public final class EvoFoxRoninDriver: DeviceDriver, @unchecked Sendable {
 
     public init(device: HIDDevice) throws {
         self.device = device
+        self.isConfirmed = KnownDevices.isConfirmed(vendorID: device.vendorID, productID: device.productID)
+        self.displayName = device.productID == KnownDevices.evofoxRonin.productID || device.product == "Unknown"
+            ? "EvoFox Ronin" : device.product
         device.onInputReport = { [weak self] bytes in self?.receive(bytes) }
         device.acceptedReportIDs = [EvisionProtocol.reportID]   // drops keystrokes and the volume knob
         try device.open()
@@ -41,15 +47,26 @@ public final class EvoFoxRoninDriver: DeviceDriver, @unchecked Sendable {
     /// shares one IOHIDDevice with the typing collections (docs/probe-keyboard.txt), so opening
     /// it needs macOS Input Monitoring. `receive` keeps only lighting acknowledgements.
     public static func findDevice() -> HIDDevice? {
-        let ids = KnownDevices.evofoxRonin
-        return HIDEnumerator.devices(vendorID: ids.vendorID, productID: ids.productID)
-            .filter { $0.primaryUsagePage >= 0xFF00 || $0.usagePairs.contains { $0.page >= 0xFF00 } }
-            .max { $0.maxOutputReportSize < $1.maxOutputReportSize }
+        DeviceFinder.evisionKeyboard()
     }
 
+    /// Opens the EvoFox Ronin, or another Evision keyboard that passes the handshake: it must
+    /// answer the read-capabilities command (a read, nothing is written) with a valid colour map.
+    /// Keyboards that fail it are never sent a settings write.
     public static func connect() throws -> EvoFoxRoninDriver? {
-        guard let device = findDevice() else { return nil }
-        return try EvoFoxRoninDriver(device: device)
+        var firstError: Error?
+        for candidate in DeviceFinder.evisionCandidates() {
+            do {
+                let driver = try EvoFoxRoninDriver(device: candidate)
+                if driver.isConfirmed { return driver }
+                if (try? driver.colorMapSize()) != nil { return driver }
+                DeviceFinder.reject(candidate)
+            } catch {
+                firstError = firstError ?? error
+            }
+        }
+        if let firstError { throw firstError }
+        return nil
     }
 
     // MARK: Transport

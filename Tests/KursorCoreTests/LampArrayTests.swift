@@ -165,4 +165,14 @@ final class LampArrayTests: XCTestCase {
         }
         XCTAssertEqual(LampArrayProtocol.columns(for: lamps, count: 4), [0: 0, 1: 1, 2: 2, 3: 3])
     }
+
+    func testGridUsesBothAxes() {
+        let positions = [(0, 0), (100, 0), (0, 60), (100, 60)]
+        let lamps = positions.enumerated().map { index, p in
+            LampArrayProtocol.Lamp(id: index, x: p.0, y: p.1, z: 0, purposes: 1, levels: .standard, isProgrammable: true)
+        }
+        let grid = LampArrayProtocol.grid(for: lamps, columns: 2, rows: 6)
+        XCTAssertEqual(grid[0]?.column, 0); XCTAssertEqual(grid[0]?.row, 0)
+        XCTAssertEqual(grid[3]?.column, 1); XCTAssertEqual(grid[3]?.row, 5)
+    }
 }

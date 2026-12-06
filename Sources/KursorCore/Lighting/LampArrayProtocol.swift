@@ -225,6 +225,20 @@ public struct LampArrayProtocol: Sendable {
         return result
     }
 
+    /// Places each lamp on a grid of `columns` × `rows` by its X and Y position (row 0 at the
+    /// top), so keyboard visualiser frames can be shown on a device of any shape.
+    public static func grid(for lamps: [Lamp], columns: Int, rows: Int) -> [Int: (column: Int, row: Int)] {
+        let columnOf = Self.columns(for: lamps, count: columns)
+        guard rows > 0, let minY = lamps.map(\.y).min(), let maxY = lamps.map(\.y).max() else { return [:] }
+        let span = max(maxY - minY, 1)
+        var result: [Int: (column: Int, row: Int)] = [:]
+        for lamp in lamps {
+            let row = min(Int(Double(lamp.y - minY) / Double(span) * Double(rows)), rows - 1)
+            result[lamp.id] = (columnOf[lamp.id] ?? 0, row)
+        }
+        return result
+    }
+
     /// Scales an 8-bit colour, dimmed by `brightness`, to the lamp's own number of levels.
     /// Brightness is applied to the colour, and intensity is left at full unless the lamp is off.
     public static func channels(_ color: RGBColor, brightness: Double, levels: Levels)
