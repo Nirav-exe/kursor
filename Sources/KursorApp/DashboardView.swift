@@ -39,7 +39,7 @@ struct DashboardView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Theme.background.opacity(0.55))
-            .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 300)
+            .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 300)
             .toolbar {
                 ToolbarItem {
                     Button { model.addProfile() } label: { Label("New Profile", systemImage: "plus") }
@@ -103,7 +103,7 @@ struct DashboardView: View {
                 .foregroundStyle(selected ? .white : .primary)
                 .lineLimit(1)
             Spacer(minLength: 4)
-            if active { ActivePill() }
+            if active { ActivePill(compact: true).layoutPriority(1) }
         }
         // The sidebar ignores listRowBackground, so the selected row paints its own gradient.
         .padding(.horizontal, 8).padding(.vertical, 4)
@@ -558,12 +558,16 @@ struct ProfileHeader: View {
 
 /// "ACTIVE" in a glowing red-to-blue capsule.
 struct ActivePill: View {
+    /// Smaller, for sidebar rows.
+    var compact = false
+
     var body: some View {
         Text("ACTIVE")
-            .font(.system(size: 10, weight: .bold, design: .monospaced))
-            .tracking(1.4)
+            .font(.system(size: compact ? 8.5 : 10, weight: .bold, design: .monospaced))
+            .tracking(compact ? 0.8 : 1.4)
             .foregroundStyle(.white)
-            .padding(.horizontal, 8).padding(.vertical, 3)
+            .fixedSize()
+            .padding(.horizontal, compact ? 6 : 8).padding(.vertical, compact ? 2 : 3)
             .background(Capsule().fill(Theme.accentGradient))
             .shadow(color: Theme.blue.opacity(0.3), radius: 3)
             .accessibilityLabel("Active profile")
