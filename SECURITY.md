@@ -47,6 +47,8 @@ an edit writes the keyboard's stored effect.
 shasum -a 256 Kursor-1.0.1-arm64.zip
 
 # 2. Confirm GitHub Actions built this exact file from this repository
+#    (1.0.1 was built on my Mac because GitHub had no Mac free, so it has no
+#    attestation; for 1.0.1, steps 1 and 3 are the checks)
 gh attestation verify Kursor-1.0.1-arm64.zip --repo Nirav-exe/kursor
 
 # 3. After unzipping, check the signature and entitlements
