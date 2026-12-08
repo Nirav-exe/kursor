@@ -197,10 +197,11 @@ Some things I was careful about:
 **Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.0-arm64.zip` from
 [Releases](https://github.com/Nirav-exe/Kursor/releases/latest), unzip it and move
 **Kursor.app** to Applications. Kursor isn't notarized by Apple (that needs a paid developer
-account), so the first time you open it macOS warns that it can't check it: right-click
-**Kursor.app** and choose **Open**, then **Open** again, or click **Open Anyway** in System
-Settings > Privacy & Security. [SECURITY.md](SECURITY.md#verify-a-download) shows how to
-check that the download is the one GitHub built from this code.
+account), so the first time you open it macOS says it can't check it. Click **Done**, then
+open System Settings > Privacy & Security, click **Open Anyway** next to the Kursor message
+and enter your password (right-click > Open no longer skips this since macOS 15).
+[SECURITY.md](SECURITY.md#verify-a-download) shows how to check that the download is the one
+GitHub built from this code.
 
 **Build from source** (needs Xcode 16 or later, macOS 15 or later on Apple silicon):
 
