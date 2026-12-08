@@ -11,22 +11,22 @@ struct ColorWheelButton: View {
     @State private var open = false
 
     var body: some View {
-        LabeledContent(title) {
-            Button { open.toggle() } label: {
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(color.swiftUIColor)
-                    .frame(width: 44, height: 24)
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(.white.opacity(0.35), lineWidth: 1))
-                    .shadow(color: color.swiftUIColor.opacity(0.45), radius: 5)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(title) \(color.hex)")
-            .popover(isPresented: $open, arrowEdge: .bottom) {
-                ColorWheelPicker(color: color, set: set)
-                    .preferredColorScheme(.dark)
-                    .presentationBackground(Theme.background.opacity(0.82))
-            }
+        Button { open.toggle() } label: {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(color.swiftUIColor)
+                .frame(width: 70, height: 30)
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.line, lineWidth: Theme.controlOutline))
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.shadow).offset(Theme.controlShadow))
         }
+        .buttonStyle(.plain)
+        .help("Pick a colour")
+        .accessibilityLabel("\(title) \(color.hex)")
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            ColorWheelPicker(color: color, set: set)
+                .presentationBackground(Theme.page)
+                .kursorTheme()
+        }
+        .labeled(title)
     }
 }
 
@@ -47,41 +47,44 @@ struct ColorWheelPicker: View {
             HStack {
                 HUDLabel("Colour")
                 Spacer()
-                Circle().fill(hsb.rgb.swiftUIColor).frame(width: 18, height: 18)
-                    .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 1))
+                Circle().fill(hsb.rgb.swiftUIColor).frame(width: 26, height: 26)
+                    .overlay(Circle().stroke(Theme.line, lineWidth: 2.5))
+                    .background(Circle().fill(Theme.shadow).offset(x: 2, y: 3))
             }
             HueSaturationWheel(hsb: $hsb)
                 .frame(width: 200, height: 200)
                 .frame(maxWidth: .infinity)
             HStack(spacing: 8) {
                 Image(systemName: "sun.min").foregroundStyle(.secondary)
-                Slider(value: $hsb.brightness, in: 0...1) { Text("Brightness") }
-                    .labelsHidden()
+                StickerSlider(value: $hsb.brightness, label: "Brightness")
                 Image(systemName: "sun.max.fill").foregroundStyle(.secondary)
             }
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 ForEach(Self.presets, id: \.self) { preset in
+                    let on = hsb.rgb == preset
                     Button { hsb = HSBColor(preset) } label: {
                         Circle().fill(preset.swiftUIColor).frame(width: 18, height: 18)
-                            .overlay(Circle().stroke(.white.opacity(hsb.rgb == preset ? 0.95 : 0.25),
-                                                     lineWidth: hsb.rgb == preset ? 2 : 1))
+                            .overlay(Circle().stroke(Theme.line, lineWidth: 2))
+                            .padding(2.5)
+                            .overlay(Circle().stroke(on ? Theme.logoDeep : .clear, lineWidth: 2.5))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(preset.hex)
                 }
             }
             HStack {
-                Text("Hex").font(.caption).foregroundStyle(.secondary)
+                HUDLabel("Hex", prominent: false)
                 TextField("#RRGGBB", text: $hexText)
-                    .font(.system(.body, design: .monospaced))
-                    .textFieldStyle(.roundedBorder)
-                    .frame(width: 110)
+                    .textFieldStyle(StickerFieldStyle(mono: true))
+                    .frame(width: 120)
                     .onSubmit(applyHex)
                 Spacer()
             }
         }
-        .padding(16)
-        .frame(width: 244)
+        .padding(18)
+        .frame(width: 276)
+        .foregroundStyle(Theme.ink, Theme.inkSecondary)
+        .fontDesign(.rounded)
         .onAppear {
             hsb = HSBColor(color)
             hexText = color.hex
@@ -121,12 +124,12 @@ struct HueSaturationWheel: View {
                 Circle().fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center,
                                              startRadius: 0, endRadius: radius))
                 Circle().fill(.black.opacity(1 - hsb.brightness))
-                Circle().stroke(.white.opacity(0.25), lineWidth: 1)
+                Circle().stroke(Theme.line, lineWidth: 3)
                 Circle()
                     .fill(hsb.rgb.swiftUIColor)
-                    .frame(width: 22, height: 22)
-                    .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                    .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+                    .frame(width: 24, height: 24)
+                    .overlay(Circle().stroke(.white, lineWidth: 3))
+                    .overlay(Circle().inset(by: -1.5).stroke(Theme.navyInk, lineWidth: 1.5))
                     .position(knob)
             }
             .frame(width: size, height: size)

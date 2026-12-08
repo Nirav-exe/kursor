@@ -19,34 +19,34 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            // The native sidebar, styled like Apple Music's: small icons in the logo's blue, plain
-            // labels, the logo blue for the selected row, standard section headers and a quiet badge.
-            List(selection: $selection) {
-                Section("Profiles") {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    sectionHeader("Profiles")
                     ForEach(model.profiles) { profile in
-                        // .tag must be the outermost modifier, or the List cannot match the row.
-                        sidebarLabel(profile.name, symbol: profile.symbol, selected: selection == .profile(profile.id))
-                            .badge(profile.id == model.activeProfileID ? Text("Active") : nil)
-                            .tag(SidebarItem.profile(profile.id))
+                        SidebarRow(title: profile.name.isEmpty ? "Untitled" : profile.name, symbol: profile.symbol,
+                                   selected: selection == .profile(profile.id),
+                                   active: profile.id == model.activeProfileID) {
+                            selection = .profile(profile.id)
+                        }
                     }
+                    sectionHeader("Kursor").padding(.top, 10)
+                    SidebarRow(title: "Devices", symbol: "cable.connector", selected: selection == .devices) { selection = .devices }
+                    SidebarRow(title: "Privacy", symbol: "lock.shield", selected: selection == .privacy) { selection = .privacy }
                 }
-                Section("Kursor") {
-                    sidebarLabel("Devices", symbol: "cable.connector", selected: selection == .devices).tag(SidebarItem.devices)
-                    sidebarLabel("Privacy", symbol: "lock.shield", selected: selection == .privacy).tag(SidebarItem.privacy)
-                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
             }
-            .environment(\.sidebarRowSize, .large)
-            .tint(Theme.accent)
-            // Navy behind the sidebar too, so it belongs with the page instead of a system grey.
-            .scrollContentBackground(.hidden)
-            .background(Theme.navyLight.opacity(0.85))
+            .scrollIndicators(.never)
+            .background(Theme.sidebar)
             .safeAreaInset(edge: .bottom) {
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     CoffeeButton()
+                    ThemeButton()
                     QuitButton()
                     Spacer()
                 }
-                .padding(12)
+                .padding(.horizontal, 16).padding(.vertical, 14)
+                .background(Theme.sidebar)
             }
             .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 300)
             .toolbar {
@@ -73,14 +73,14 @@ struct DashboardView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(GlassBackdrop())
-            // White text, and a light blue-grey for anything marked secondary.
-            .foregroundStyle(Color.white, Theme.textSecondary)
-            .toolbarBackground(Theme.navyLight, for: .windowToolbar)
+            .foregroundStyle(Theme.ink, Theme.inkSecondary)
+            .fontDesign(.rounded)
+            // The page runs up under the title, as in the mockup.
+            .toolbarBackground(.hidden, for: .windowToolbar)
             .navigationSplitViewColumnWidth(min: 560, ideal: 670)
         }
-        // Deep blue glass: the dashboard always draws dark, whatever the system setting.
-        .preferredColorScheme(.dark)
         .tint(Theme.accent)
+        .kursorTheme()
         .onAppear {
             if selection == nil, let id = model.activeProfileID { selection = .profile(id) }
             // In the Dock and Cmd-Tab while the dashboard is open; menu bar only once it closes.
@@ -103,21 +103,59 @@ struct DashboardView: View {
         }
     }
 
-    /// A sidebar label with a small blue icon (white on the selected blue row); the text keeps the
-    /// sidebar's own size.
-    private func sidebarLabel(_ title: String, symbol: String, selected: Bool) -> some View {
-        Label {
-            Text(title)
-        } icon: {
-            // A fixed box: the sidebar scales symbols up to its row size, so a font alone did not
-            // make them smaller. Wide symbols (game controller, </>) fit the same 14 pt box.
-            Image(systemName: symbol)
-                .resizable()
-                .scaledToFit()
-                .fontWeight(.medium)
-                .frame(width: 14, height: 14)
-                .foregroundStyle(selected ? Color.white : Theme.logoLight)
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(.system(size: 11, weight: .black, design: .rounded))
+            .tracking(1.6)
+            .foregroundStyle(Theme.sidebarText.opacity(0.5))
+            .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 2)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A sidebar row: a small blue icon and a bold label; the selected row is a white keycap with the
+/// icon's coral, amber and mint stripe down its left edge, in both themes.
+struct SidebarRow: View {
+    let title: String
+    let symbol: String
+    let selected: Bool
+    var active = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .resizable().scaledToFit()
+                    .fontWeight(.bold)
+                    .frame(width: 16, height: 16)
+                    .foregroundStyle(selected ? Theme.logoDeep : Theme.sidebarIcon)
+                Text(title)
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                    .foregroundStyle(selected ? Theme.navyInk : Theme.sidebarText)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                if active { ActivePill(compact: true) }
+            }
+            .padding(.leading, selected ? 18 : 10).padding(.trailing, 8)
+            .frame(height: 40)
+            .background { if selected { keycap } }
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(active ? "\(title), active" : title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var keycap: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return ZStack(alignment: .leading) {
+            shape.fill(Theme.paperGradient)
+            KeycapStripes(vertical: true).frame(width: 7)
+        }
+        .clipShape(shape)
+        .overlay(shape.stroke(Theme.sidebarOutline, lineWidth: Theme.controlOutline))
+        .background(shape.fill(Theme.sidebarShadow).offset(Theme.controlShadow))
     }
 }
 
@@ -144,6 +182,7 @@ struct ProfileEditor: View {
                         keyboardCard
                         mouseLightingCard
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     dpiCard
                     autoSwitchCard
                     actions
@@ -174,23 +213,26 @@ struct ProfileEditor: View {
     // MARK: Cards
 
     private var profileCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: "Name & icon", symbol: "character.cursor.ibeam")
             TextField("Name", text: $profile.name)
-                .textFieldStyle(.roundedBorder)
-            Text("Icon")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack(spacing: 6) {
-                ForEach(iconChoices, id: \.self) { symbol in
-                    let selected = symbol == profile.symbol
-                    Button { profile.symbol = symbol } label: {
-                        Image(systemName: symbol).frame(width: 22, height: 22)
+                .textFieldStyle(StickerFieldStyle())
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 9) {
+                    ForEach(iconChoices, id: \.self) { symbol in
+                        let selected = symbol == profile.symbol
+                        Button { profile.symbol = symbol } label: {
+                            Image(systemName: symbol)
+                                .font(.system(size: 16, weight: .bold))
+                                .frame(width: 38, height: 38)
+                        }
+                        .buttonStyle(KeycapButtonStyle(selected: selected))
+                        .help("Use this icon")
+                        .accessibilityLabel(symbol.replacingOccurrences(of: ".", with: " "))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
-                    .glassButton(prominent: selected)
-                    .buttonBorderShape(.circle)
-                    .accessibilityLabel(symbol.replacingOccurrences(of: ".", with: " "))
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
+                .padding(.top, 2).padding(.bottom, 7).padding(.horizontal, 2)
             }
         }
         .glassCard()
@@ -207,52 +249,51 @@ struct ProfileEditor: View {
     }
 
     private var keyboardCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 CardHeader(title: "Keyboard", symbol: "keyboard")
                 Spacer()
                 LightSwatch(fill: keyboardSwatch)
                     .accessibilityLabel("Keyboard lighting preview")
             }
-            Picker("Mode", selection: lightingChoice) {
-                ForEach(LightingChoice.allCases) { Text($0.rawValue).tag($0) }
-            }
+            StickerMenu(selection: lightingChoice, options: LightingChoice.allCases) { $0.rawValue }
+                .labeled("Mode")
             switch profile.keyboard.lighting {
             case .staticColor(let color):
                 ColorWheelButton(title: "Colour", color: color) { profile.keyboard.lighting = .staticColor($0) }
             case .wave(let speed):
-                Stepper("Speed \(speed)", value: Binding(
-                    get: { speed }, set: { profile.keyboard.lighting = .wave(speed: $0) }), in: 1...5)
+                StickerSlider(value: Binding(get: { Double(speed) },
+                                             set: { profile.keyboard.lighting = .wave(speed: Int($0.rounded())) }),
+                              range: 1...5, step: 1, label: "Wave speed")
+                    .labeled("Speed")
             case .soundReactive(let style):
-                Picker("Style", selection: Binding(
-                    get: { style }, set: { profile.keyboard.lighting = .soundReactive($0) })) {
-                    ForEach(SoundStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }
+                StickerMenu(selection: Binding(get: { style }, set: { profile.keyboard.lighting = .soundReactive($0) }),
+                            options: SoundStyle.allCases) { $0.rawValue.capitalized }
+                    .labeled("Style")
                 SoundMeterView(sound: model.sound, isActiveProfile: profile.id == model.activeProfileID)
                 Text("Kursor listens to your Mac's audio output only while this mode is on. Nothing is recorded or saved. Spectrum: bass to treble from left to right, bars rising with the music. Pulse: the whole keyboard brightens with the volume. Ripple: beats send rings of colour outward. A mouse set to Match keyboard follows along. Live colours are never saved to the keyboard.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             default:
                 EmptyView()
             }
-            LabeledContent("Brightness") {
-                Slider(value: $profile.keyboard.brightness, in: 0...1) { Text("Brightness") }
-                    .labelsHidden()
-            }
+            StickerSlider(value: $profile.keyboard.brightness, label: "Brightness")
+                .labeled("Brightness")
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .glassCard()
     }
 
     private var mouseLightingCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 CardHeader(title: "Mouse lighting", symbol: "computermouse")
                 Spacer()
                 LightSwatch(fill: mouseSwatch)
                     .accessibilityLabel("Mouse lighting preview")
             }
-            Picker("Mode", selection: mouseLightingChoice) {
-                ForEach(MouseLightingChoice.allCases) { Text($0.rawValue).tag($0) }
-            }
+            StickerMenu(selection: mouseLightingChoice, options: MouseLightingChoice.allCases) { $0.rawValue }
+                .labeled("Mode")
             switch profile.mouse.lighting {
             case .staticColor(let color):
                 ColorWheelButton(title: "Colour", color: color) { profile.mouse.lighting = .staticColor($0) }
@@ -262,42 +303,48 @@ struct ProfileEditor: View {
                 EmptyView()
             }
             Text("Logo and DPI strip. The number of lit DPI LEDs still shows the DPI level.")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .glassCard()
     }
 
     private var dpiCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardHeader(title: "Mouse DPI", symbol: "gauge.with.dots.needle.50percent")
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                CardHeader(title: "Mouse DPI", symbol: "gauge.with.dots.needle.50percent")
+                Spacer()
+                HUDLabel("Max \((model.dpiCapability.presets.last ?? 25600).formatted())", prominent: false)
+            }
+            HStack(spacing: 10) {
                 ForEach(profile.mouse.dpiLevels.indices, id: \.self) { index in
                     let active = index == profile.mouse.activeDPIIndex
                     Button {
                         profile.mouse.activeDPIIndex = index
                     } label: {
                         VStack(spacing: 2) {
-                            Text("\(profile.mouse.dpiLevels[index])")
-                                .font(.system(.body, design: .monospaced).weight(.semibold))
-                            Text("Level \(index + 1)").font(.system(.caption2, design: .monospaced))
+                            Text(profile.mouse.dpiLevels[index].formatted())
+                                .font(.system(size: 16, weight: .bold, design: .monospaced)).fontDesign(.monospaced)
+                            Text("Level \(index + 1)")
+                                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                                .opacity(active ? 0.85 : 0.55)
                         }
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .contentShape(Capsule())
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 54)
                     }
-                    .glassButton(prominent: active)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(KeycapButtonStyle(selected: active, radius: 15, depth: 5))
                     .help("Use this level when the profile is active")
                     .accessibilityLabel("Level \(index + 1), \(profile.mouse.dpiLevels[index]) DPI")
                     .accessibilityAddTraits(active ? .isSelected : [])
                 }
             }
+            .padding(.bottom, 4)
             if profile.mouse.dpiLevels.indices.contains(profile.mouse.activeDPIIndex) {
-                Text("Level \(profile.mouse.activeDPIIndex + 1): scroll or tap a preset. Max \(model.dpiCapability.presets.last ?? 25600) DPI.")
-                    .font(.caption).foregroundStyle(.secondary)
                 DPIScroller(presets: model.dpiCapability.presets,
                             value: $profile.mouse.dpiLevels[profile.mouse.activeDPIIndex])
             }
-            HStack {
+            HStack(spacing: 10) {
                 Button("Add level") {
                     profile.mouse.dpiLevels.append(model.dpiCapability.newLevel(after: profile.mouse.dpiLevels))
                     profile.mouse.activeDPIIndex = profile.mouse.dpiLevels.count - 1
@@ -307,9 +354,9 @@ struct ProfileEditor: View {
                     profile.mouse.dpiLevels.removeLast()
                     profile.mouse.activeDPIIndex = min(profile.mouse.activeDPIIndex, profile.mouse.dpiLevels.count - 1)
                 }
+                .disabled(profile.mouse.dpiLevels.count <= 1)
             }
             .glassButton()
-            .buttonBorderShape(.capsule)
         }
         .glassCard()
     }
@@ -399,7 +446,7 @@ struct ProfileEditor: View {
     private var actions: some View {
         HStack {
             Button("Delete Profile", role: .destructive) { confirmingDelete = true }
-                .glassButton()
+                .buttonStyle(StickerButtonStyle(fill: Theme.coral))
                 .confirmationDialog("Delete \(profile.name)?", isPresented: $confirmingDelete) {
                     Button("Delete", role: .destructive) {
                         pendingSave?.cancel()
@@ -484,42 +531,43 @@ struct ProfileHeader: View {
     private var isActive: Bool { profile.id == model.activeProfileID }
 
     var body: some View {
-        HStack(spacing: 14) {
-            IconTile(symbol: profile.symbol, size: 34, glyph: 15)
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 16) {
+            IconTile(symbol: profile.symbol, size: 58, glyph: 27)
+            VStack(alignment: .leading, spacing: 4) {
                 HUDLabel("Profile", prominent: false)
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     Text(profile.name.isEmpty ? "Untitled" : profile.name)
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(.system(size: 34, weight: .black, design: .rounded))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     if isActive { ActivePill() }
                 }
             }
             Spacer(minLength: 12)
-            HStack(spacing: 16) {
+            HStack(spacing: 10) {
                 ForEach(model.devices) { device in
-                    HStack(spacing: 6) {
-                        StatusLight(on: device.connected)
-                        Image(systemName: device.id == .keyboard ? "keyboard" : "computermouse")
-                            .font(.system(size: 13))
-                            .foregroundStyle(device.connected ? .primary : .secondary)
+                    HStack(spacing: 7) {
+                        StatusLight(on: device.connected, size: 9)
+                        Text(device.id == .keyboard ? "Keyboard" : "Mouse")
+                            .font(.system(size: 12, weight: .black, design: .rounded))
                         if device.untested { UntestedTag() }
                     }
+                    .padding(.horizontal, 11).padding(.vertical, 6)
+                    .sticker(in: Capsule())
                     .help("\(device.name): \(device.detail)")
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(device.name), \(device.connected ? "connected" : "not connected")")
                 }
                 readout
                 Button { model.refreshDevices() } label: {
-                    Image(systemName: "arrow.clockwise").frame(width: 18, height: 18)
+                    Image(systemName: "arrow.clockwise")
                 }
-                .glassButton()
-                .buttonBorderShape(.circle)
+                .buttonStyle(RoundStickerButtonStyle(size: 36))
                 .help("Scan for devices again")
                 .accessibilityLabel("Scan again")
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 12)
+        .padding(.horizontal, 18).padding(.vertical, 14)
         .glassSurface(in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
     }
 
@@ -531,31 +579,49 @@ struct ProfileHeader: View {
             VStack(alignment: .trailing, spacing: 0) {
                 HUDLabel("DPI", prominent: false)
                 Text(dpi.formatted())
-                    .font(.system(size: 17, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(Theme.blue)
-                    .shadow(color: Theme.blue.opacity(0.3), radius: 3)
+                    .font(.system(size: 17, weight: .bold, design: .monospaced)).fontDesign(.monospaced)
             }
+            .padding(.horizontal, 4)
             .accessibilityElement(children: .combine)
         }
     }
 }
 
-/// "ACTIVE" in a glowing capsule of the icon's blue.
+/// "ACTIVE": on the profile header, the icon's blue with its three stripes along the bottom; in
+/// the sidebar, a small mint pill.
 struct ActivePill: View {
-    /// Smaller, for sidebar rows.
+    /// Smaller and mint, for sidebar rows.
     var compact = false
 
     var body: some View {
-        Text("ACTIVE")
-            .font(.system(size: compact ? 8.5 : 10, weight: .bold, design: .monospaced))
-            .tracking(compact ? 0.8 : 1.4)
-            .foregroundStyle(.white)
-            .fixedSize()
-            .padding(.horizontal, compact ? 6 : 8).padding(.vertical, compact ? 2 : 3)
-            .background(Capsule().fill(Theme.accentGradient))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 0.75))
-            .shadow(color: Theme.logoDeep.opacity(0.4), radius: 3)
-            .accessibilityLabel("Active profile")
+        Group {
+            if compact {
+                Text("ACTIVE")
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .tracking(1)
+                    .foregroundStyle(Theme.navyInk)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(Theme.mint))
+                    .overlay(Capsule().stroke(Theme.navyInk, lineWidth: 2))
+            } else {
+                Text("ACTIVE")
+                    .font(.system(size: 12, weight: .black, design: .rounded))
+                    .tracking(1.4)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11).padding(.top, 5).padding(.bottom, 7)
+                    .background {
+                        ZStack(alignment: .bottom) {
+                            Theme.accentGradient
+                            KeycapStripes().frame(height: 3)
+                        }
+                        .clipShape(Capsule())
+                    }
+                    .overlay(Capsule().stroke(Theme.line, lineWidth: Theme.controlOutline))
+                    .background(Capsule().fill(Theme.shadow).offset(Theme.controlShadow))
+            }
+        }
+        .fixedSize()
+        .accessibilityLabel("Active profile")
     }
 }
 
@@ -577,24 +643,24 @@ struct AppLabel: View {
     }
 }
 
-/// A quiet glass pill: "Saving…" while an edit waits, then "Saved".
+/// A quiet sticker: "Saving…" while an edit waits, then "Saved".
 struct SavedIndicator: View {
     let pending: Bool
     let lastSaved: Date?
 
     var body: some View {
         Label(pending ? "SAVING…" : "SAVED", systemImage: pending ? "ellipsis.circle" : "checkmark.circle")
-            .font(.system(size: 10, weight: .semibold, design: .monospaced))
-            .foregroundStyle(.secondary)
+            .font(.system(size: 11, weight: .heavy, design: .rounded))
+            .foregroundStyle(Theme.ink)
             .padding(.horizontal, 12).padding(.vertical, 6)
-            .glassSurface(in: Capsule())
+            .sticker(in: Capsule(), lift: false, lineWidth: 2)
             .opacity(pending || lastSaved != nil ? 1 : 0.6)
             .help("Changes save automatically")
             .accessibilityLabel(pending ? "Saving changes" : "All changes saved")
     }
 }
 
-/// A round preview of the light colour, with a little glow.
+/// A round preview of the light colour, as a sticker.
 struct LightSwatch: View {
     static let rainbow = AngularGradient(colors: [.red, .orange, .yellow, .green, .cyan, .blue, .purple, .red],
                                          center: .center)
@@ -603,9 +669,9 @@ struct LightSwatch: View {
     var body: some View {
         Circle()
             .fill(fill)
-            .frame(width: 28, height: 28)
-            .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1))
-            .shadow(color: .white.opacity(0.25), radius: 6)
+            .frame(width: 34, height: 34)
+            .overlay(Circle().stroke(Theme.line, lineWidth: 3))
+            .background(Circle().fill(Theme.shadow).offset(Theme.controlShadow))
     }
 }
 
@@ -636,7 +702,7 @@ struct PrivacyView: View {
              detail: "Listens to what your Mac plays only while a sound style is on, turns it into a few volume levels, and throws it away. Nothing is recorded."),
         Item(symbol: "internaldrive", tint: Theme.coral, title: "Your data", when: "On this Mac",
              detail: "Your profiles are one small file in Application Support. Lighting changes stay in the devices' temporary memory."),
-        Item(symbol: "hand.raised", tint: Color.gray, title: "Typing or clicking for you", when: "Never",
+        Item(symbol: "hand.raised", tint: Theme.logoLight, title: "Typing or clicking for you", when: "Never",
              detail: "Kursor has no Accessibility access, so it cannot control your Mac."),
     ]
 
@@ -665,20 +731,18 @@ struct PrivacyView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: item.symbol)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(item.tint)
-                .frame(width: 32, height: 32)
-                .background(item.tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(item.tint.opacity(0.4), lineWidth: 0.75))
-                .shadow(color: item.tint.opacity(0.18), radius: 3)
+                .foregroundStyle(Theme.navyInk)
+                .frame(width: 36, height: 36)
+                .sticker(in: RoundedRectangle(cornerRadius: 11, style: .continuous), fill: AnyShapeStyle(item.tint), gloss: true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
-                    Text(item.title).font(.system(.headline, design: .rounded))
+                    Text(item.title).font(.system(size: 15, weight: .black, design: .rounded))
                     Spacer()
                     Text(item.when.uppercased())
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .tracking(1)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .glassSurface(in: Capsule(), lift: false)
+                        .font(.system(size: 10, weight: .black, design: .rounded))
+                        .tracking(0.8)
+                        .padding(.horizontal, 9).padding(.vertical, 3)
+                        .sticker(in: Capsule(), lift: false, lineWidth: 2)
                 }
                 Text(item.detail)
                     .font(.callout)
@@ -712,11 +776,11 @@ struct PrivacyView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(title).font(.system(.headline, design: .rounded))
+                    Text(title).font(.system(size: 15, weight: .black, design: .rounded))
                     if let status {
                         Label(status, systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(ok ? Theme.live : Theme.amber)
+                            .foregroundStyle(ok ? Theme.okText : Theme.amber)
                     }
                 }
                 Text(why).font(.callout).foregroundStyle(.secondary)
@@ -753,8 +817,8 @@ struct DPIScroller: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button { step(-1) } label: { Image(systemName: "chevron.left").frame(width: 22, height: 22) }
-                .glassButton().buttonBorderShape(.circle)
+            Button { step(-1) } label: { Image(systemName: "chevron.left") }
+                .buttonStyle(RoundStickerButtonStyle(size: 34))
                 .help("Lower DPI")
             GeometryReader { geo in
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -770,24 +834,24 @@ struct DPIScroller: View {
                         }
                     }
                     .scrollTargetLayout()
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 10)
                 }
                 .contentMargins(.horizontal, max(0, (geo.size.width - pillWidth) / 2), for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
                 .scrollPosition(id: $centered, anchor: .center)
             }
-            .frame(height: 76)
+            .frame(height: 66)
+            .clipShape(Capsule())
             .background(
-                Capsule().fill(LinearGradient(colors: [Theme.logoDeep, Theme.logoLight, Theme.logoDeep],
-                                              startPoint: .leading, endPoint: .trailing))
-                    .opacity(0.35)
-                    .padding(.vertical, 18)
+                // A white (Dark: control) outlined track with the icon's stripes along its foot.
+                Capsule().fill(Theme.control)
+                    .overlay(Theme.stripeGradient.frame(height: 5), alignment: .bottom)
+                    .clipShape(Capsule())
+                    .overlay(Capsule().stroke(Theme.line, lineWidth: Theme.controlOutline))
+                    .padding(.vertical, 6)
             )
-            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08),
-                                         .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
-                                 startPoint: .leading, endPoint: .trailing))
-            Button { step(1) } label: { Image(systemName: "chevron.right").frame(width: 22, height: 22) }
-                .glassButton().buttonBorderShape(.circle)
+            Button { step(1) } label: { Image(systemName: "chevron.right") }
+                .buttonStyle(RoundStickerButtonStyle(size: 34))
                 .help("Higher DPI")
         }
         .onAppear { centered = nearest(value) }
@@ -807,14 +871,9 @@ struct DPIScroller: View {
     private func pill(_ dpi: Int) -> some View {
         let selected = dpi == centered
         return Button { withAnimation(.snappy) { centered = dpi } } label: {
-            VStack(spacing: 0) {
-                Text(dpi.formatted())
-                    .font(.system(.title3, design: .monospaced).weight(.semibold))
-                Text("DPI").font(.system(.caption2, design: .monospaced)).tracking(1.2)
-            }
-            .frame(width: pillWidth, height: 56)
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .shadow(color: selected ? Theme.blue.opacity(0.3) : .clear, radius: 5)
+            Text(dpi.formatted())
+                .font(.system(size: selected ? 19 : 14, weight: .bold, design: .monospaced)).fontDesign(.monospaced)
+                .frame(width: pillWidth, height: 40)
             .glassPill(tinted: selected)
             .contentShape(Capsule())
         }
@@ -843,7 +902,7 @@ struct SoundMeterView: View {
                     Circle()
                         .fill(sound.meter.color.swiftUIColor)
                         .frame(width: 28, height: 28)
-                        .overlay(Circle().stroke(.white.opacity(0.4), lineWidth: 1))
+                        .overlay(Circle().stroke(Theme.line, lineWidth: 2))
                         .scaleEffect(sound.meter.levels.beat ? 1.25 : 1)
                         .help("The colour the mouse is showing")
                 }
@@ -862,11 +921,13 @@ struct SoundMeterView: View {
     private func bar(_ name: String, _ value: Float, _ color: Color) -> some View {
         VStack(spacing: 4) {
             ZStack(alignment: .bottom) {
-                Capsule().fill(.white.opacity(0.12))
+                Capsule().fill(Theme.field)
                 Capsule().fill(color).frame(height: max(6, CGFloat(value) * 60))
             }
             .frame(width: 18, height: 60)
-            Text(name.uppercased()).font(.system(size: 9, weight: .semibold, design: .monospaced)).tracking(1)
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Theme.line, lineWidth: 2))
+            Text(name.uppercased()).font(.system(size: 9, weight: .heavy, design: .rounded)).tracking(0.8)
         }
     }
 }
@@ -875,10 +936,11 @@ struct SoundMeterView: View {
 struct UntestedTag: View {
     var body: some View {
         Text("Untested")
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(Theme.amber.opacity(0.18)))
-            .foregroundStyle(Theme.amber)
+            .font(.system(size: 10, weight: .black, design: .rounded))
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(Capsule().fill(Theme.amber))
+            .overlay(Capsule().stroke(Theme.navyInk, lineWidth: 1.5))
+            .foregroundStyle(Theme.navyInk)
             .help("Should work, not tried on this model yet.")
     }
 }
@@ -889,22 +951,20 @@ struct QuitButton: View {
     @EnvironmentObject private var model: AppModel
     /// The menu bar panel shows the words too; the sidebar shows just the icon.
     var showsTitle = false
+    /// In the menu bar panel the question comes as a standard alert.
+    var inMenuBar = false
     @State private var confirming = false
 
     var body: some View {
         Button {
             // The menu bar panel closes when it loses focus, which can take a sheet with it, so
             // there the same question comes as a standard alert instead.
-            if showsTitle { confirmWithAlert() } else { confirming = true }
+            if showsTitle || inMenuBar { confirmWithAlert() } else { confirming = true }
         } label: {
             if showsTitle {
                 Label("Quit Kursor", systemImage: "power")
             } else {
                 Image(systemName: "power")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.coral)
-                    .frame(width: 30, height: 30)
-                    .contentShape(Circle())
             }
         }
         .modifier(QuitButtonStyle(showsTitle: showsTitle))
@@ -940,7 +1000,7 @@ private struct QuitButtonStyle: ViewModifier {
         if showsTitle {
             content.glassButton()
         } else {
-            content.buttonStyle(.plain).glassSurface(in: Circle(), interactive: true, lift: false)
+            content.buttonStyle(RoundStickerButtonStyle(fill: Theme.coral, glyph: .white, size: 32))
         }
     }
 }
@@ -963,15 +1023,8 @@ struct CoffeeButton: View {
         } else {
             Button { NSWorkspace.shared.open(Self.url) } label: {
                 Image(systemName: "cup.and.saucer.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.black)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(Self.yellow))
-                    .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1))
-                    .shadow(color: Self.yellow.opacity(0.35), radius: 5)
-                    .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RoundStickerButtonStyle(fill: Self.yellow, glyph: Theme.navyInk, size: 32))
             .help("Buy me a coffee")
             .accessibilityLabel("Buy me a coffee")
         }

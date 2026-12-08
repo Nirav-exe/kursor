@@ -32,7 +32,7 @@ struct DeviceCard: View {
     let profile: Profile?
 
     private var isKeyboard: Bool { device.id == .keyboard }
-    /// Red for the keyboard and blue for the mouse, as in the menu bar mark.
+    /// The icon's two blues, for the capability chips.
     private var kindColor: Color { isKeyboard ? Theme.logoLight : Theme.logoDeep }
 
     var body: some View {
@@ -41,13 +41,13 @@ struct DeviceCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     Text(device.connected ? device.name : (isKeyboard ? "Keyboard" : "Mouse"))
-                        .font(.system(.title3, design: .rounded).weight(.bold))
+                        .font(.system(size: 21, weight: .black, design: .rounded))
                         .lineLimit(1)
                     if device.untested { UntestedTag() }
                 }
                 connectionPill
             }
-            Rectangle().fill(Theme.rim).frame(height: 1).opacity(0.6)
+            Capsule().fill(Theme.ink.opacity(0.1)).frame(height: 2.5)
             if device.connected, let info = device.info {
                 specs(info)
                 FlowLayout(spacing: 6) {
@@ -73,31 +73,43 @@ struct DeviceCard: View {
         let fill: AnyShapeStyle = device.connected
             ? (profile.map { isKeyboard ? $0.keyboardSwatch : $0.mouseSwatch } ?? AnyShapeStyle(kindColor))
             : AnyShapeStyle(Color.secondary.opacity(0.35))
+        _ = glow
+        let tile = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        // A panel drawn like the app icon: the blue tile, a white device in the middle with a flat
+        // navy shadow, and the current light colour as a sticker dot in the corner.
         return ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color.black.opacity(0.35))
-                .overlay(TechGrid(spacing: 14).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous)))
-            Image(systemName: isKeyboard ? "keyboard" : "computermouse")
-                .font(.system(size: 54, weight: .light))
-                .foregroundStyle(fill)
-                .shadow(color: device.connected ? glow.opacity(0.4) : .clear, radius: 6)
-                .shadow(color: device.connected ? glow.opacity(0.2) : .clear, radius: 14)
-            HUDLabel(isKeyboard ? "KBD" : "PTR", prominent: false)
-                .padding(10)
+            // Disconnected: the same tile in a quiet grey-blue.
+            Color.clear.sticker(in: tile, fill: device.connected ? AnyShapeStyle(Theme.accentGradient)
+                                : AnyShapeStyle(Theme.adaptive(0x8C9BC4, 0x3A4470)), lineWidth: Theme.controlOutline,
+                                gloss: true)
+            TechGrid(spacing: 16, color: .white.opacity(0.18)).clipShape(tile)
+            Image(systemName: isKeyboard ? "keyboard.fill" : "computermouse.fill")
+                .font(.system(size: 56, weight: .bold))
+                .foregroundStyle(device.connected ? Color.white : Color.white.opacity(0.7))
+                .shadow(color: Theme.navyInk.opacity(0.45), radius: 0, x: 3, y: 4)
+            Circle()
+                .fill(device.connected ? fill : AnyShapeStyle(Color.white.opacity(0.3)))
+                .frame(width: 20, height: 20)
+                .overlay(Circle().stroke(Theme.line, lineWidth: 2))
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            Text(isKeyboard ? "KBD" : "PTR")
+                .font(.system(size: 11, weight: .black, design: .rounded)).tracking(1)
+                .foregroundStyle(.white.opacity(0.85))
+                .padding(12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(height: 120)
+        .frame(height: 124)
         .accessibilityHidden(true)
     }
 
     private var connectionPill: some View {
         HStack(spacing: 7) {
             StatusLight(on: device.connected)
-            Text(connectionText).font(.system(size: 12, weight: .semibold, design: .monospaced))
+            Text(connectionText).font(.system(size: 12, weight: .heavy, design: .rounded))
         }
-        .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(Capsule().fill(Color.white.opacity(0.06)))
-        .overlay(Capsule().stroke(device.connected ? Theme.live.opacity(0.35) : Color.white.opacity(0.12), lineWidth: 0.75))
+        .padding(.horizontal, 11).padding(.vertical, 5)
+        .sticker(in: Capsule(), lineWidth: 2)
     }
 
     private var connectionText: String {
@@ -123,7 +135,7 @@ struct DeviceCard: View {
         GridRow {
             HUDLabel(label, prominent: false)
             Text(value)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .font(.system(size: 12, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .textSelection(.enabled)
         }
@@ -149,7 +161,7 @@ struct DeviceCard: View {
     private var notConnected: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(hint)
-                .font(.callout)
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HUDLabel("Supported", prominent: false)
@@ -181,11 +193,10 @@ struct ScanBar: View {
         HStack(spacing: 14) {
             Button { model.refreshDevices() } label: { Label("Scan again", systemImage: "arrow.clockwise") }
                 .glassButton(prominent: true)
-                .buttonBorderShape(.capsule)
             if let scan = model.lastScan {
                 HStack(spacing: 6) {
                     HUDLabel("Last checked", prominent: false)
-                    Text(scan, style: .time).font(.system(size: 12, weight: .medium, design: .monospaced))
+                    Text(scan, style: .time).font(.system(size: 12, weight: .heavy, design: .rounded))
                 }
             }
             Spacer()
@@ -193,8 +204,8 @@ struct ScanBar: View {
                 StatusLight(on: model.inputMonitoringOn)
                 HUDLabel("Input Monitoring", prominent: false)
                 Text(model.inputMonitoringOn ? "On" : "Off")
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(model.inputMonitoringOn ? Theme.live : Theme.coral)
+                    .font(.system(size: 12, weight: .black, design: .rounded))
+                    .foregroundStyle(model.inputMonitoringOn ? Theme.okText : Theme.coral)
             }
             .accessibilityElement(children: .combine)
             if !model.inputMonitoringOn {
@@ -204,11 +215,10 @@ struct ScanBar: View {
                     }
                 }
                 .glassButton()
-                .buttonBorderShape(.capsule)
             }
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .glassSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous), rimStrength: 0.7)
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .glassSurface(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 
