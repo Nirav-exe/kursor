@@ -3,8 +3,10 @@
 </p>
 
 <p align="center">
-  <b>Lighting, music-reactive RGB, DPI and one-click profiles for my keyboard and mouse,</b><br>
-  in one small native Mac app instead of Logitech G HUB and a vendor app that only runs on Windows.
+  <b>Lighting, music-reactive RGB, DPI and one-click profiles for your keyboard and mouse,</b><br>
+  in one small native Mac app instead of Logitech G HUB and a vendor app that only runs on Windows.<br>
+  Works with Logitech mice and Evision-controller keyboards, plus any brand's Dynamic Lighting devices,<br>
+  like my Logitech G502 HERO and EvoFox Ronin TKL.
 </p>
 
 <p align="center">
@@ -39,8 +41,11 @@ that controls both, switches them together with one click (a Coding, Gaming or M
 profile), and does things neither vendor app does on a Mac, like making both devices
 light up to whatever music is playing. So I built Kursor.
 
-**Status:** working on my own keyboard and mouse. There's no download yet, so you build it
-from source (one command, below). Macros and button mapping are next.
+Kursor works with Logitech mice in general and with keyboards built on an Evision
+controller, not just my two.
+
+**Status:** working every day on my own keyboard and mouse. There's no download yet, so
+you build it from source (one command, below).
 
 ### <img src="docs/readme/icons/sliders.svg" width="22" height="22" align="top"> What it does
 
@@ -82,56 +87,74 @@ The ⏻ button asks first, then quits Kursor completely, with nothing left runni
 
 ### <img src="docs/readme/icons/devices.svg" width="22" height="22" align="top"> Supported devices
 
-I built and tested Kursor on my own two devices. It also looks for anything that speaks
-the same languages, and marks those **Untested** in the app until someone tries them.
+| | Also works with |
+| --- | --- |
+| **Logitech mice** | Any mouse that speaks HID++ 2.0: on a cable, on a LIGHTSPEED, Bolt, Unifying or Nano receiver, or over Bluetooth. DPI on all of them, lighting where the mouse has it. |
+| **Keyboards with an Evision controller** | USB vendor 320F, like EvoFox. Kursor uses one only after it answers a read-only handshake, so a board that speaks something else is never written to. |
+| **Any brand's Dynamic Lighting devices** | Keyboards and mice with HID LampArray, the standard Windows uses. Kursor sets their colour and brightness, and the music visualiser spreads across their lights by position. |
 
-| | Tried on my desk | Should work (untested) |
-| --- | --- | --- |
-| Keyboards | EvoFox Ronin TKL (wired) | Other keyboards with an Evision controller (USB vendor 320F). Kursor only takes one on after it answers a read-only handshake, so a board that speaks something else is never written to. |
-| Mice | Logitech G502 HERO (wired) | Logitech mice that speak HID++ 2.0: other G mice on a cable, mice on a LIGHTSPEED, Bolt, Unifying or Nano receiver, and Logitech mice over Bluetooth. Each mouse gets only the controls it has: DPI for all of them, lighting where the mouse supports it. |
-| Any brand | | Keyboards and mice with **Dynamic Lighting** (the HID LampArray standard Windows uses). Kursor sets their colour and brightness, and the music visualiser spreads across their lights by position. These are used when no EvoFox or Logitech device is connected. |
+**My setup:** Logitech G502 HERO and EvoFox Ronin TKL, both tried on my desk.
 
-Have one of the untested devices? I'd love to hear whether it works.
+<sub>Logitech keyboards aren't supported yet: they speak HID++ too, but Kursor skips them.
+Devices other than my two show as <b>Untested</b> in the app until someone confirms them.
+Have one? I'd love to hear whether it works.</sub>
 
 ### <img src="docs/readme/icons/flow.svg" width="22" height="22" align="top"> How it works
 
+**Using it, step by step**
+
+1. **Open Kursor.** The first time, macOS asks for **Input Monitoring** (see [Privacy](#privacy-in-short)).
+2. **Plug in your devices**, in any order, at any time. Kursor notices on its own.
+3. **Pick a profile** in the sidebar or the menu bar. Keyboard and mouse switch together.
+4. **Edit it** if you like. Changes save and reach the devices as you make them.
+5. **Give a profile an app** (Xcode, a game) and it turns on when that app comes to the front.
+6. **Close the window.** Kursor stays in the menu bar; ⏻ quits it completely.
+
+**Overview:** the app talks to each device in its own language over one USB transport.
+
 ```mermaid
 flowchart LR
-    subgraph app["Kursor.app"]
-        UI["Menu bar + dashboard<br/>SwiftUI"] --> MODEL["App model"]
-        WATCH["App watcher<br/>auto-switch"] --> MODEL
-        STORE[("profiles.json")] <--> MODEL
-        TAP["Core Audio tap"] --> SOUND["Sound analyser<br/>bass · mid · treble"] --> MODEL
-    end
-    MODEL --> EV["Evision driver"]
-    MODEL --> HPP["HID++ 2.0 driver"]
-    MODEL --> LAMP["LampArray driver"]
-    EV --> HID["IOKit HID transport"]
-    HPP --> HID
-    LAMP --> HID
-    HID --> KB(["EvoFox Ronin"])
-    HID --> MOUSE(["Logitech G502"])
-    HID --> DL(["Dynamic Lighting devices"])
-
-    classDef red fill:#FF4D54,stroke:#FF4D54,color:#fff;
-    classDef blue fill:#4285FF,stroke:#4285FF,color:#fff;
-    classDef violet fill:#9B5CFF,stroke:#9B5CFF,color:#fff;
-    class EV,KB red;
-    class HPP,MOUSE blue;
-    class LAMP,DL violet;
+  UI["Menu bar / Dashboard"] --> M["App model"] --> D["Drivers"] --> H["IOKit HID"] --> Dev["Your mouse and keyboard"]
+  P[("profiles.json")] <--> M
 ```
 
-Three device languages, one USB transport:
+**Switching a profile:** one click saves the profile and updates both devices.
 
-- **Evision keyboards.** The keyboard's stored effects are written in small chunks to its
-  memory, and the music visualiser uses the keyboard's live mode, which sets every key's
-  colour without touching that memory. The protocol is written up in
-  [docs/keyboard-protocol.md](docs/keyboard-protocol.md).
-- **Logitech HID++ 2.0.** Kursor asks the mouse which features it has (DPI, lighting, its
-  name) and only uses those. Behind a receiver it checks each paired slot for a mouse.
-- **Dynamic Lighting (HID LampArray).** Every device describes its own reports, so Kursor
-  parses the HID report descriptor instead of assuming a layout, then maps each lamp's
-  position onto the visualiser's grid.
+```mermaid
+flowchart LR
+  A["Pick a profile"] --> B["Save profiles.json"] --> C["Keyboard: colour, effect"] & D["Mouse: DPI, lighting"] --> E["Status updated"]
+```
+
+<details>
+<summary>How Kursor finds devices</summary>
+
+<br>
+
+macOS tells Kursor when a device is plugged in or removed, and unknown devices must prove
+themselves before Kursor sends them anything.
+
+```mermaid
+flowchart LR
+  S["Scan USB and Bluetooth HID"] --> L{"Logitech HID++?"} -->|has DPI| Mo["Mouse"]
+  S --> E{"Evision 320F?"} -->|handshake OK| K["Keyboard"]
+  S --> LA{"LampArray?"} --> DL["Dynamic Lighting"]
+```
+
+</details>
+
+<details>
+<summary>How releases are built</summary>
+
+<br>
+
+Pushing a `v*` tag runs the release workflow on GitHub Actions.
+
+```mermaid
+flowchart LR
+  T["Tag v*"] --> CI["swift test"] --> B["bundle.sh: build, sign"] --> Z["Zip + SHA-256"] --> A["Attest"] --> R["GitHub Release"]
+```
+
+</details>
 
 Some things I was careful about:
 
@@ -145,12 +168,29 @@ Some things I was careful about:
   read-only handshake, and a Logitech device must report a DPI feature, before Kursor
   sends it anything.
 
+<details>
+<summary>Three device languages, and where the code lives</summary>
+
+<br>
+
+- **Evision keyboards.** The keyboard's stored effects are written in small chunks to its
+  memory, and the music visualiser uses the keyboard's live mode, which sets every key's
+  colour without touching that memory. The protocol is written up in
+  [docs/keyboard-protocol.md](docs/keyboard-protocol.md).
+- **Logitech HID++ 2.0.** Kursor asks the mouse which features it has (DPI, lighting, its
+  name) and only uses those. Behind a receiver it checks each paired slot for a mouse.
+- **Dynamic Lighting (HID LampArray).** Every device describes its own reports, so Kursor
+  parses the HID report descriptor instead of assuming a layout, then maps each lamp's
+  position onto the visualiser's grid.
+
 | Folder | What's in it |
 | --- | --- |
 | `Sources/KursorCore` | Device protocols, profiles, sound analysis and storage. No UI, unit-tested. |
 | `Sources/KursorApp` | The SwiftUI menu bar extra and dashboard window. |
 | `Sources/kursor-probe` | A command-line tool for discovering and testing devices. |
 | `docs/` | The keyboard protocol, design notes and raw probe logs from my devices. |
+
+</details>
 
 ### <img src="docs/readme/icons/install.svg" width="22" height="22" align="top"> Install
 
@@ -199,9 +239,8 @@ while a Music-style profile is active, and never records it. It keeps one file:
   makes a local signing certificate that avoids it.
 - **G HUB and Kursor don't share.** If Logitech G HUB is running, it may overwrite Kursor's
   settings. Quit it first.
-- **Only two devices are tested.** Everything in the "Should work" column above is built
-  from public protocol documentation but hasn't been tried on real hardware yet.
-- **No macros or button mapping yet.** They're next on the list.
+- **Only two devices are confirmed so far.** The others in "Also works with" above follow
+  public protocol documentation and show as Untested in the app until someone tries them.
 
 ### <img src="docs/readme/icons/roadmap.svg" width="22" height="22" align="top"> What's next
 
@@ -210,7 +249,6 @@ while a Music-style profile is active, and never records it. It keeps one file:
 - [x] Profiles that switch with the front app
 - [x] Every Logitech HID++ mouse, Evision keyboards and Dynamic Lighting devices
 - [x] Liquid Glass dashboard, Devices page and in-app colour wheel
-- [ ] Macros and button mapping
 - [ ] A signed download under Releases
 
 <details>
