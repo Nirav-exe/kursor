@@ -1,6 +1,8 @@
 <p align="center">
-  <img src="docs/readme/banner.svg" alt="Kursor: one native Mac app for your gaming keyboard and mouse" width="100%">
+  <img src="docs/screenshots/app-icon.png" alt="Kursor's app icon: a K made of a keycap bar and a mouse pointer" width="140">
 </p>
+
+<h1 align="center">Kursor</h1>
 
 <p align="center">
   <b>Lighting, music-reactive RGB, DPI and one-click profiles for your keyboard and mouse,</b><br>
@@ -26,10 +28,6 @@
   <a href="#support">Support</a>
 </p>
 
-<p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Kursor's dashboard in the Light theme: profiles in the sidebar and chunky outlined cards for keyboard lighting, mouse lighting and mouse DPI" width="860">
-</p>
-
 ---
 
 ### <img src="docs/readme/icons/spark.svg" width="22" height="22" align="top"> Why I made it
@@ -45,7 +43,7 @@ Kursor works with Logitech mice in general and with keyboards built on an Evisio
 controller, not just my two.
 
 **Status:** version 1.0 is out. [Download it](https://github.com/Nirav-exe/Kursor/releases/latest)
-or build it from source (one command, below). Macros are next.
+or build it from source (one command, below).
 
 ### <img src="docs/readme/icons/sliders.svg" width="22" height="22" align="top"> What it does
 
@@ -76,12 +74,12 @@ The ⏻ button asks first, then quits Kursor completely, with nothing left runni
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/devices.png" alt="Devices page with a card for the keyboard and one for the mouse"></td>
-    <td width="50%"><img src="docs/screenshots/colour-wheel.png" alt="The in-app colour wheel with a brightness slider, presets and a hex field"></td>
+    <td width="50%"><img src="docs/screenshots/dashboard-dark.png" alt="Kursor's dashboard in the Dark theme, sticker style with thick navy outlines and keycap buttons: profiles in the sidebar and cards for keyboard lighting, mouse lighting and mouse DPI"></td>
+    <td width="50%"><img src="docs/screenshots/devices-dark.png" alt="Devices page in the Dark theme, with a card for the keyboard and one for the mouse"></td>
   </tr>
   <tr>
+    <td align="center"><sub>Dashboard: profiles, lighting and DPI in one window</sub></td>
     <td align="center"><sub>Devices: connection, protocol and capabilities at a glance</sub></td>
-    <td align="center"><sub>Colour wheel: inside the app, no extra window</sub></td>
   </tr>
 </table>
 
@@ -196,12 +194,19 @@ Some things I was careful about:
 
 **Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.0-arm64.zip` from
 [Releases](https://github.com/Nirav-exe/Kursor/releases/latest), unzip it and move
-**Kursor.app** to Applications. Kursor isn't notarized by Apple (that needs a paid developer
-account), so the first time you open it macOS says it can't check it. Click **Done**, then
-open System Settings > Privacy & Security, click **Open Anyway** next to the Kursor message
-and enter your password (right-click > Open no longer skips this since macOS 15).
-[SECURITY.md](SECURITY.md#verify-a-download) shows how to check that the download is the one
-GitHub built from this code.
+**Kursor.app** to Applications. [SECURITY.md](SECURITY.md#verify-a-download) shows how to
+check, with `Kursor-1.0.0-arm64.zip.sha256`, that the download is the one GitHub built from
+this code.
+
+The release is signed with my own certificate, not notarised by Apple (that needs a paid
+Apple Developer account), so macOS blocks the first launch. To open it the first time:
+
+1. Open Kursor once. When macOS says it can't check the app, click **Done**.
+2. Go to **System Settings > Privacy & Security**, scroll to **Security**, and click
+   **Open Anyway**. The button stays there for about an hour after the blocked launch.
+3. Enter your login password, then click **Open**.
+
+After that it opens normally. More on why: [SECURITY.md](SECURITY.md#why-macos-shows-a-warning-the-first-time).
 
 **Build from source** (needs Xcode 16 or later, macOS 15 or later on Apple silicon):
 
@@ -212,7 +217,7 @@ make test    # run the unit tests
 make run     # build, sign and open Kursor.app
 ```
 
-The Liquid Glass look needs macOS 26. On macOS 15 the same screens use frosted glass.
+A build you make yourself opens without the first-launch warning.
 
 On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk to the
 devices (see [Privacy](#privacy-in-short)). If you play music through a Music-style profile,
@@ -254,7 +259,7 @@ while a Music-style profile is active, and never records it. It keeps one file:
 - [x] Music-reactive lighting on both devices
 - [x] Profiles that switch with the front app
 - [x] Every Logitech HID++ mouse, Evision keyboards and Dynamic Lighting devices
-- [x] Sticker-style dashboard in Light and Dark, Devices page and in-app colour wheel
+- [x] Sticker-style dashboard with a Light/Dark theme switch, Devices page and in-app colour wheel
 - [x] A signed download under Releases (v1.0.0)
 - [ ] Macros
 
@@ -285,7 +290,7 @@ The raw output from my own devices is in [docs/](docs/), for comparison.
 
 ### <img src="docs/readme/icons/stack.svg" width="22" height="22" align="top"> Built with
 
-**app** `Swift 6` `SwiftUI` `AppKit` `Liquid Glass` `SwiftPM`<br>
+**app** `Swift 6` `SwiftUI` `AppKit` `Light and Dark themes` `SwiftPM`<br>
 **hardware** `IOKit HID` `HID++ 2.0` `HID LampArray` `report descriptor parsing`<br>
 **sound** `Core Audio process tap` `FFT band analysis`<br>
 **quality** `XCTest (83 tests)` `GitHub Actions CI` `hardened runtime` `pinned actions`
