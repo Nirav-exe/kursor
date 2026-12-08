@@ -10,7 +10,7 @@ It works with **Logitech mice** and **keyboards with an Evision controller**, pl
 
 **Status:** version 1.0 is out. [Download it](https://github.com/Nirav-exe/Kursor/releases/latest) or build it from source.
 
-I built this project mainly to **learn how USB devices really talk to a computer**: how a Mac finds a keyboard or mouse, what bytes it sends to change a colour or the DPI, and how to speak a vendor's protocol without any official SDK.
+I built this project because **I didn't want to open two separate vendor apps** for my mouse and keyboard. Now one small app does both.
 
 ## What is USB HID?
 
