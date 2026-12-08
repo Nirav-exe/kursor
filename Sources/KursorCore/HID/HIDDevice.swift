@@ -35,9 +35,14 @@ public final class HIDDevice: @unchecked Sendable {
     private let bufferSize: Int
     private var isOpen = false
 
+    /// The largest input report buffer Kursor keeps. Every reply it reads is 64 bytes or less, and
+    /// the size comes from the device itself, so a broken or hostile one can't ask for gigabytes.
+    static let maxInputBufferSize = 4096
+
     public init(_ ref: IOHIDDevice) {
         self.ref = ref
-        self.bufferSize = max(64, (IOHIDDeviceGetProperty(ref, kIOHIDMaxInputReportSizeKey as CFString) as? Int) ?? 64)
+        let declared = (IOHIDDeviceGetProperty(ref, kIOHIDMaxInputReportSizeKey as CFString) as? Int) ?? 64
+        self.bufferSize = min(max(64, declared), Self.maxInputBufferSize)
     }
 
     deinit {

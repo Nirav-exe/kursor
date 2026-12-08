@@ -38,6 +38,7 @@ public struct HIDReportDescriptor: Sendable {
     static let maxReportSize = 256          // bits in one field
     static let maxReportCount = 4096        // fields in one main item
     static let maxReportBits = 8 * 4096     // bits in one report (4 KB)
+    static let maxFields = 16_384           // fields in the whole descriptor
 
     public init(_ bytes: [UInt8]) throws {
         struct Globals {
@@ -77,26 +78,29 @@ public struct HIDReportDescriptor: Sendable {
             case (0, 0x8), (0, 0x9), (0, 0xB):
                 let reportType: ReportType = tag == 0x8 ? .input : tag == 0x9 ? .output : .feature
                 let key = ReportKey(type: reportType, reportID: globals.reportID)
-                var offset = reportBits[key] ?? 0
-                guard globals.reportSize * globals.reportCount <= Self.maxReportBits - offset else {
+                let offset = reportBits[key] ?? 0
+                let fieldSize = globals.reportSize, fieldCount = globals.reportCount
+                guard fieldSize * fieldCount <= Self.maxReportBits - offset else {
                     throw ParseError.tooLarge
                 }
                 // A field without usages is padding. Constant fields that do have usages are
                 // read-only values (LampArray marks its attributes this way), so they count.
-                let isVariable = value & 0x02 != 0
-                let collection = collections.last { $0 >> 16 == globals.usagePage }
-                for index in 0..<globals.reportCount {
-                    if !usages.isEmpty {
+                if !usages.isEmpty {
+                    // Zero-bit fields take no room in a report, so only this total stops a
+                    // descriptor from listing them without end.
+                    guard fields.count + fieldCount <= Self.maxFields else { throw ParseError.tooLarge }
+                    let isVariable = value & 0x02 != 0
+                    let collection = collections.last { $0 >> 16 == globals.usagePage }
+                    for index in 0..<fieldCount {
                         let usage = isVariable ? usages[min(index, usages.count - 1)] : usages[0]
                         fields.append(Field(
                             type: reportType, reportID: globals.reportID,
                             usagePage: UInt16(usage >> 16), usage: UInt16(usage & 0xFFFF),
                             collectionUsage: collection.map { UInt16($0 & 0xFFFF) },
-                            bitOffset: offset, bitSize: globals.reportSize))
+                            bitOffset: offset + index * fieldSize, bitSize: fieldSize))
                     }
-                    offset += globals.reportSize
                 }
-                reportBits[key] = offset
+                reportBits[key] = offset + fieldSize * fieldCount
                 usages = []; usageMin = nil
             case (0, 0xA):                            // Collection
                 collections.append(usages.first ?? 0)
@@ -116,12 +120,17 @@ public struct HIDReportDescriptor: Sendable {
             case (1, 0xA): stack.append(globals)
             case (1, 0xB): if let top = stack.popLast() { globals = top }
             // Local items
-            case (2, 0x0): usages.append(extended(value, size: size))
+            // A main item reads at most maxReportCount usages, so any past that are never used.
+            // Dropping them keeps a descriptor from piling up usages without end.
+            case (2, 0x0):
+                if usages.count < Self.maxReportCount { usages.append(extended(value, size: size)) }
             case (2, 0x1): usageMin = extended(value, size: size)
             case (2, 0x2):
                 if let low = usageMin {
                     let high = extended(value, size: size)
-                    if high >= low, high - low < 4096 { usages.append(contentsOf: low...high) }
+                    if high >= low, high - low < 4096 {
+                        usages.append(contentsOf: (low...high).prefix(max(0, Self.maxReportCount - usages.count)))
+                    }
                     usageMin = nil
                 }
             default: break                            // logical/physical ranges, units, strings
