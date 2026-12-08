@@ -203,7 +203,7 @@ kursor/
 
 ### Option 1: download the app
 
-**Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.0-arm64.zip` from
+**Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.1-arm64.zip` from
 [Releases](https://github.com/Nirav-exe/Kursor/releases/latest), unzip it and move
 **Kursor.app** to Applications. [SECURITY.md](SECURITY.md#verify-a-download) shows how to
 check that the download is the one GitHub built from this code.

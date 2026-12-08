@@ -382,7 +382,7 @@ final class AppModel: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.lastScan = Date()
-                self.inputMonitoringOn = monitoring
+                if self.inputMonitoringOn != monitoring { self.inputMonitoringOn = monitoring }
                 self.mouse = mouse
                 if self.lampKeyboard !== lamps.keyboard { self.lampVisualizer = nil }
                 self.lampKeyboard = lamps.keyboard
@@ -395,7 +395,7 @@ final class AppModel: ObservableObject {
                     self.keyVisualizer = nil
                     self.syncSound()
                 }
-                if let capability { self.dpiCapability = capability }
+                if let capability, capability != self.dpiCapability { self.dpiCapability = capability }
                 if let mouse {
                     let device = mouse.channel.device
                     let range = capability.map { $0.minimum...$0.maximum }
@@ -502,8 +502,21 @@ final class AppModel: ObservableObject {
     private func setStatus(_ kind: DeviceKind, name: String, connected: Bool, detail: String, untested: Bool = false,
                            info: DeviceInfo? = nil) {
         guard let index = devices.firstIndex(where: { $0.id == kind }) else { return }
-        devices[index] = DeviceStatus(id: kind, name: name, connected: connected, detail: detail,
-                                      untested: connected && untested, info: connected ? info : nil)
+        let status = DeviceStatus(id: kind, name: name, connected: connected, detail: detail,
+                                  untested: connected && untested, info: connected ? info : nil)
+        // Only publish real changes, so an unchanged scan doesn't redraw every window.
+        if devices[index] != status { devices[index] = status }
+    }
+
+    /// Shows the mouse's DPI after a profile switch, without opening the devices again.
+    private func showCurrentDPI(_ dpi: Int) {
+        guard let index = devices.firstIndex(where: { $0.id == .mouse }), devices[index].connected,
+              var info = devices[index].info, info.currentDPI != dpi else { return }
+        info.currentDPI = dpi
+        var status = devices[index]
+        status.info = info
+        status.detail = "Connected, \(dpi) DPI"
+        devices[index] = status
     }
 
     private static func lampInfo(_ lamp: LampArrayDriver) -> DeviceInfo {
@@ -540,11 +553,17 @@ final class AppModel: ObservableObject {
             for driver in drivers {
                 do { try driver.apply(profile) } catch { problems.append("\(driver.displayName): \(error)") }
             }
+            // Read the new DPI from the mouse that is already open, for the Devices page.
+            let dpi = mouseChanged && problems.isEmpty
+                ? drivers.lazy.compactMap { $0 as? G502Driver }.first.flatMap { try? $0.currentDPI() }
+                : nil
             Task { @MainActor in
                 self.lastMessage = problems.isEmpty
                     ? "Switched to \(profile.name)."
                     : problems.joined(separator: "\n")
-                if mouseChanged { self.refreshDevices() }   // updates the DPI shown
+                if let dpi { self.showCurrentDPI(dpi) }
+                // A failed write may mean a device went away: only then scan everything again.
+                if !problems.isEmpty { self.refreshDevices() }
             }
         }
 
