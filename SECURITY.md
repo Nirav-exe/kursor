@@ -43,6 +43,7 @@ an edit writes the keyboard's stored effect.
 
 ```sh
 # 1. The checksum must match the .sha256 file on the release page
+#    (use the file name of the version you downloaded)
 shasum -a 256 Kursor-1.0.0-arm64.zip
 
 # 2. Confirm GitHub Actions built this exact file from this repository
@@ -59,10 +60,15 @@ codesign -d --extract-certificates=/tmp/kursor-cert Kursor.app && openssl x509 -
 
 Kursor is not notarized by Apple (that needs a paid Apple Developer account), so on first
 open macOS says it "cannot check it for malicious software". This is expected for
-independent open-source apps. After verifying the download as above:
+independent open-source apps. Since macOS 15 Sequoia, right-click > Open no longer skips
+this check, so after verifying the download as above:
 
-1. Right-click (or Control-click) **Kursor.app** and choose **Open**, then **Open** again; or
-2. Open **System Settings > Privacy & Security** and click **Open Anyway** next to Kursor.
+1. Open **Kursor.app** once. When macOS says it can't check it, click **Done**.
+2. Open **System Settings > Privacy & Security**, scroll down to **Security** and click
+   **Open Anyway** next to the Kursor message. The button stays for about an hour after
+   the blocked open.
+3. Enter your login password, then click **Open**. macOS remembers this for the copy you
+   opened. Each new version you download needs these steps once.
 
 Prefer no warning at all? Build it yourself: `make app`. An app you compile on your own
 Mac opens without the warning.
