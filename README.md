@@ -27,7 +27,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="Kursor's dashboard: a dark glass window with profiles in the sidebar and cards for keyboard lighting, mouse lighting and mouse DPI" width="860">
+  <img src="docs/screenshots/dashboard.png" alt="Kursor's dashboard in the Light theme: profiles in the sidebar and chunky outlined cards for keyboard lighting, mouse lighting and mouse DPI" width="860">
 </p>
 
 ---
@@ -44,8 +44,8 @@ light up to whatever music is playing. So I built Kursor.
 Kursor works with Logitech mice in general and with keyboards built on an Evision
 controller, not just my two.
 
-**Status:** working every day on my own keyboard and mouse. There's no download yet, so
-you build it from source (one command, below).
+**Status:** version 1.0 is out. [Download it](https://github.com/Nirav-exe/Kursor/releases/latest)
+or build it from source (one command, below). Macros are next.
 
 ### <img src="docs/readme/icons/sliders.svg" width="22" height="22" align="top"> What it does
 
@@ -194,6 +194,14 @@ Some things I was careful about:
 
 ### <img src="docs/readme/icons/install.svg" width="22" height="22" align="top"> Install
 
+**Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.0-arm64.zip` from
+[Releases](https://github.com/Nirav-exe/Kursor/releases/latest), unzip it and move
+**Kursor.app** to Applications. Kursor isn't notarized by Apple (that needs a paid developer
+account), so the first time you open it macOS warns that it can't check it: right-click
+**Kursor.app** and choose **Open**, then **Open** again, or click **Open Anyway** in System
+Settings > Privacy & Security. [SECURITY.md](SECURITY.md#verify-a-download) shows how to
+check that the download is the one GitHub built from this code.
+
 **Build from source** (needs Xcode 16 or later, macOS 15 or later on Apple silicon):
 
 ```sh
@@ -204,9 +212,6 @@ make run     # build, sign and open Kursor.app
 ```
 
 The Liquid Glass look needs macOS 26. On macOS 15 the same screens use frosted glass.
-
-**Download:** releases will be a signed `Kursor-x.y.z-arm64.zip` under Releases (none
-published yet). [SECURITY.md](SECURITY.md#verify-a-download) shows how to check one.
 
 On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk to the
 devices (see [Privacy](#privacy-in-short)). If you play music through a Music-style profile,
@@ -248,8 +253,9 @@ while a Music-style profile is active, and never records it. It keeps one file:
 - [x] Music-reactive lighting on both devices
 - [x] Profiles that switch with the front app
 - [x] Every Logitech HID++ mouse, Evision keyboards and Dynamic Lighting devices
-- [x] Liquid Glass dashboard, Devices page and in-app colour wheel
-- [ ] A signed download under Releases
+- [x] Sticker-style dashboard in Light and Dark, Devices page and in-app colour wheel
+- [x] A signed download under Releases (v1.0.0)
+- [ ] Macros
 
 <details>
 <summary><img src="docs/readme/icons/terminal.svg" width="22" height="22" align="top"> <b>Probe your devices</b> with <code>kursor-probe</code></summary>
