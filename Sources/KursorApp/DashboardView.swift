@@ -19,24 +19,27 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            // The native sidebar, styled like Apple Music's: blue icons, plain labels, a soft grey
-            // selection (.tint(.gray)), standard section headers and a quiet Active badge.
+            // The native sidebar, styled like Apple Music's: small icons in the logo's blue, plain
+            // labels, the logo blue for the selected row, standard section headers and a quiet badge.
             List(selection: $selection) {
                 Section("Profiles") {
                     ForEach(model.profiles) { profile in
                         // .tag must be the outermost modifier, or the List cannot match the row.
-                        sidebarLabel(profile.name, symbol: profile.symbol)
+                        sidebarLabel(profile.name, symbol: profile.symbol, selected: selection == .profile(profile.id))
                             .badge(profile.id == model.activeProfileID ? Text("Active") : nil)
                             .tag(SidebarItem.profile(profile.id))
                     }
                 }
                 Section("Kursor") {
-                    sidebarLabel("Devices", symbol: "cable.connector").tag(SidebarItem.devices)
-                    sidebarLabel("Privacy", symbol: "lock.shield").tag(SidebarItem.privacy)
+                    sidebarLabel("Devices", symbol: "cable.connector", selected: selection == .devices).tag(SidebarItem.devices)
+                    sidebarLabel("Privacy", symbol: "lock.shield", selected: selection == .privacy).tag(SidebarItem.privacy)
                 }
             }
             .environment(\.sidebarRowSize, .large)
-            .tint(.gray)
+            .tint(Theme.accent)
+            // Navy behind the sidebar too, so it belongs with the page instead of a system grey.
+            .scrollContentBackground(.hidden)
+            .background(Theme.navyLight.opacity(0.85))
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 10) {
                     CoffeeButton()
@@ -70,9 +73,12 @@ struct DashboardView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(GlassBackdrop())
+            // White text, and a light blue-grey for anything marked secondary.
+            .foregroundStyle(Color.white, Theme.textSecondary)
+            .toolbarBackground(Theme.navyLight, for: .windowToolbar)
             .navigationSplitViewColumnWidth(min: 560, ideal: 670)
         }
-        // Gaming-gear look: the dashboard always draws dark, whatever the system setting.
+        // Deep blue glass: the dashboard always draws dark, whatever the system setting.
         .preferredColorScheme(.dark)
         .tint(Theme.accent)
         .onAppear {
@@ -97,8 +103,9 @@ struct DashboardView: View {
         }
     }
 
-    /// A sidebar label with a small blue icon; the text keeps the sidebar's own size.
-    private func sidebarLabel(_ title: String, symbol: String) -> some View {
+    /// A sidebar label with a small blue icon (white on the selected blue row); the text keeps the
+    /// sidebar's own size.
+    private func sidebarLabel(_ title: String, symbol: String, selected: Bool) -> some View {
         Label {
             Text(title)
         } icon: {
@@ -109,7 +116,7 @@ struct DashboardView: View {
                 .scaledToFit()
                 .fontWeight(.medium)
                 .frame(width: 14, height: 14)
-                .foregroundStyle(.blue)
+                .foregroundStyle(selected ? Color.white : Theme.logoLight)
         }
     }
 }
@@ -478,13 +485,7 @@ struct ProfileHeader: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: profile.symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .shadow(color: Theme.blue.opacity(0.22), radius: 6)
-                .accessibilityHidden(true)
+            IconTile(symbol: profile.symbol, size: 34, glyph: 15)
             VStack(alignment: .leading, spacing: 3) {
                 HUDLabel("Profile", prominent: false)
                 HStack(spacing: 10) {
@@ -539,7 +540,7 @@ struct ProfileHeader: View {
     }
 }
 
-/// "ACTIVE" in a glowing red-to-blue capsule.
+/// "ACTIVE" in a glowing capsule of the icon's blue.
 struct ActivePill: View {
     /// Smaller, for sidebar rows.
     var compact = false
@@ -552,7 +553,8 @@ struct ActivePill: View {
             .fixedSize()
             .padding(.horizontal, compact ? 6 : 8).padding(.vertical, compact ? 2 : 3)
             .background(Capsule().fill(Theme.accentGradient))
-            .shadow(color: Theme.blue.opacity(0.3), radius: 3)
+            .overlay(Capsule().strokeBorder(.white.opacity(0.28), lineWidth: 0.75))
+            .shadow(color: Theme.logoDeep.opacity(0.4), radius: 3)
             .accessibilityLabel("Active profile")
     }
 }
@@ -630,9 +632,9 @@ struct PrivacyView: View {
              detail: "Kursor has no network code: no analytics, no crash reports, no updates checking in."),
         Item(symbol: "keyboard", tint: Theme.blue, title: "Keyboard and mouse", when: "Always",
              detail: "Only their lighting and DPI settings. Kursor reads the replies to its own commands; your typing and clicks are thrown away before they are even copied."),
-        Item(symbol: "waveform", tint: Theme.butter, title: "Sound", when: "Music profiles only",
+        Item(symbol: "waveform", tint: Theme.amber, title: "Sound", when: "Music profiles only",
              detail: "Listens to what your Mac plays only while a sound style is on, turns it into a few volume levels, and throws it away. Nothing is recorded."),
-        Item(symbol: "internaldrive", tint: Theme.red, title: "Your data", when: "On this Mac",
+        Item(symbol: "internaldrive", tint: Theme.coral, title: "Your data", when: "On this Mac",
              detail: "Your profiles are one small file in Application Support. Lighting changes stay in the devices' temporary memory."),
         Item(symbol: "hand.raised", tint: Color.gray, title: "Typing or clicking for you", when: "Never",
              detail: "Kursor has no Accessibility access, so it cannot control your Mac."),
@@ -714,7 +716,7 @@ struct PrivacyView: View {
                     if let status {
                         Label(status, systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(ok ? Theme.live : Theme.butter)
+                            .foregroundStyle(ok ? Theme.live : Theme.amber)
                     }
                 }
                 Text(why).font(.callout).foregroundStyle(.secondary)
@@ -776,7 +778,7 @@ struct DPIScroller: View {
             }
             .frame(height: 76)
             .background(
-                Capsule().fill(LinearGradient(colors: [Theme.red, Color(hex: 0xA05CFF), Theme.blue],
+                Capsule().fill(LinearGradient(colors: [Theme.logoDeep, Theme.logoLight, Theme.logoDeep],
                                               startPoint: .leading, endPoint: .trailing))
                     .opacity(0.35)
                     .padding(.vertical, 18)
@@ -832,12 +834,12 @@ struct SoundMeterView: View {
             if !isActiveProfile {
                 Text("Activate this profile to start listening.").font(.caption).foregroundStyle(.secondary)
             } else if let problem = sound.problem {
-                Text(problem).font(.caption).foregroundStyle(.red)
+                Text(problem).font(.caption).foregroundStyle(Theme.coral)
             } else {
                 HStack(alignment: .bottom, spacing: 14) {
-                    bar("Bass", sound.meter.levels.bass, Theme.red)
-                    bar("Mid", sound.meter.levels.mid, Color(hex: 0xA05CFF))
-                    bar("Treble", sound.meter.levels.treble, Theme.blue)
+                    bar("Bass", sound.meter.levels.bass, Theme.coral)
+                    bar("Mid", sound.meter.levels.mid, Theme.amber)
+                    bar("Treble", sound.meter.levels.treble, Theme.mint)
                     Circle()
                         .fill(sound.meter.color.swiftUIColor)
                         .frame(width: 28, height: 28)
@@ -875,8 +877,8 @@ struct UntestedTag: View {
         Text("Untested")
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(Theme.butter.opacity(0.25)))
-            .foregroundStyle(Theme.butter)
+            .background(Capsule().fill(Theme.amber.opacity(0.18)))
+            .foregroundStyle(Theme.amber)
             .help("Should work, not tried on this model yet.")
     }
 }
@@ -900,7 +902,7 @@ struct QuitButton: View {
             } else {
                 Image(systemName: "power")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.red)
+                    .foregroundStyle(Theme.coral)
                     .frame(width: 30, height: 30)
                     .contentShape(Circle())
             }

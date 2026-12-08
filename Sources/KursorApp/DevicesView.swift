@@ -33,7 +33,7 @@ struct DeviceCard: View {
 
     private var isKeyboard: Bool { device.id == .keyboard }
     /// Red for the keyboard and blue for the mouse, as in the menu bar mark.
-    private var kindColor: Color { isKeyboard ? Theme.red : Theme.blue }
+    private var kindColor: Color { isKeyboard ? Theme.logoLight : Theme.logoDeep }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -194,7 +194,7 @@ struct ScanBar: View {
                 HUDLabel("Input Monitoring", prominent: false)
                 Text(model.inputMonitoringOn ? "On" : "Off")
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(model.inputMonitoringOn ? Theme.live : Theme.red)
+                    .foregroundStyle(model.inputMonitoringOn ? Theme.live : Theme.coral)
             }
             .accessibilityElement(children: .combine)
             if !model.inputMonitoringOn {
@@ -282,7 +282,7 @@ extension Profile {
     var keyboardGlow: Color {
         if case .staticColor(let c) = keyboard.lighting { return c.swiftUIColor }
         if case .off = keyboard.lighting { return .clear }
-        return Theme.red
+        return Theme.logoLight
     }
 
     var mouseGlow: Color {

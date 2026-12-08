@@ -1,44 +1,58 @@
 import AppKit
 import SwiftUI
 
-/// Kursor's dark "gaming gear" look: near-black, with the |< logo's red and blue as glowing accents
-/// (see docs/design.md).
+/// Kursor's "deep blue glass" look, taken from the app icon (Resources/icon/AppIcon.svg): a deep
+/// navy page with one soft glow of the icon's blue, clear Liquid Glass cards with a white rim, the
+/// icon's blue gradient for everything active, and its three keycap stripes (coral, amber, mint)
+/// kept for status only. See docs/design.md. Every colour lives here, so a different theme is a
+/// change to this enum alone.
 enum Theme {
-    static let mint = Color(hex: 0x9FD9B8)
-    static let sky = Color(hex: 0x8EC5EC)
-    static let butter = Color(hex: 0xF3D36B)
-    static let pink = Color(hex: 0xF2A1B8)
+    // The icon's tile: a blue gradient from top left to bottom right.
+    static let logoLight = Color(hex: 0x5B9BFF)
+    static let logoDeep = Color(hex: 0x2B4FE6)
+    /// The icon's dark outline colour and the page's deepest navy.
+    static let navy = Color(hex: 0x0B1240)
+    static let navyLight = Color(hex: 0x151A3D)
 
-    /// The menu bar mark's two colours: red for the keyboard bar, blue for the pointer.
-    static let red = Color(hex: 0xFF4D54)
-    static let blue = Color(hex: 0x4285FF)
-    /// The accent: active states, selection and glows run from the logo's red to its blue.
-    static let accent = blue
-    static let accentGradient = LinearGradient(colors: [red, blue], startPoint: .topLeading, endPoint: .bottomTrailing)
-    /// Connected / live.
-    static let live = Color(hex: 0x4BE08A)
+    // The icon's keycap stripes, used sparingly: status, never decoration.
+    /// Warnings and destructive actions (Quit, Delete, errors).
+    static let coral = Color(hex: 0xFF6B4A)
+    /// "Untested", and things that need a look.
+    static let amber = Color(hex: 0xFFC23D)
+    /// Connected and live.
+    static let mint = Color(hex: 0x35D49A)
 
-    /// Near-black blue: the dashboard always draws dark, like gaming-gear software.
-    static let background = Color(hex: 0x0A0D12)
+    /// Older names, kept so every view reads the same tokens.
+    static let blue = logoLight
+    static let live = mint
 
-    /// A light tint, as on nirav-blog's desktop glass (rgba(18, 38, 31, 0.22)): the glows and grid
-    /// behind a card show through.
-    static let glassTint = Color(hex: 0x141A24).opacity(0.08)
+    /// The accent: selection, the ACTIVE pill, primary buttons and card tiles.
+    static let accent = logoLight
+    static let accentGradient = LinearGradient(colors: [logoLight, logoDeep], startPoint: .topLeading, endPoint: .bottomTrailing)
 
-    /// The specular edge from nirav-blog: light catches the top-left and bottom-right corners;
-    /// along the sides the logo's red and blue show faintly.
+    /// Secondary text: a light blue-grey that sits well on navy.
+    static let textSecondary = Color(hex: 0xAFC0E8).opacity(0.7)
+
+    /// The page colour behind everything.
+    static let background = navy
+
+    /// Only the pre-macOS 26 frosted fallback uses a tint; Liquid Glass stays clear.
+    static let glassTint = navyLight.opacity(0.10)
+
+    /// The icon's white rim (22%), brighter where light catches the top left, fainter along the
+    /// sides, with a little light again at the bottom right.
     static let rim = LinearGradient(stops: [
         .init(color: .white.opacity(0.55), location: 0),
-        .init(color: red.opacity(0.18), location: 0.22),
-        .init(color: blue.opacity(0.14), location: 0.7),
-        .init(color: .white.opacity(0.4), location: 1),
+        .init(color: .white.opacity(0.16), location: 0.35),
+        .init(color: .white.opacity(0.10), location: 0.7),
+        .init(color: .white.opacity(0.28), location: 1),
     ], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
 
-    /// Light inside the glass: brighter at the top, clear in the middle, a little at the bottom.
+    /// Light inside the glass, like the icon's top sheen: brighter at the top, clear by the middle.
     static let sheen = LinearGradient(stops: [
         .init(color: .white.opacity(0.12), location: 0),
         .init(color: .white.opacity(0), location: 0.45),
-        .init(color: .white.opacity(0.04), location: 1),
+        .init(color: .white.opacity(0.03), location: 1),
     ], startPoint: .top, endPoint: .bottom)
 
     static let cardRadius: CGFloat = 20
@@ -47,16 +61,13 @@ enum Theme {
     static let pagePadding: CGFloat = 24
 }
 
-/// The page behind the glass: near-black, a red glow top left, a blue glow bottom right,
-/// and a faint grid.
+/// The page behind the glass: deep navy, one soft glow of the icon's blue, and a faint grid.
 struct GlassBackdrop: View {
     var body: some View {
         ZStack {
-            Theme.background
-            RadialGradient(colors: [Theme.red.opacity(0.24), .clear], center: .topLeading,
-                           startRadius: 0, endRadius: 600)
-            RadialGradient(colors: [Theme.blue.opacity(0.28), .clear], center: .bottomTrailing,
-                           startRadius: 0, endRadius: 680)
+            LinearGradient(colors: [Theme.navyLight, Theme.navy], startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [Theme.logoDeep.opacity(0.38), Theme.logoLight.opacity(0.08), .clear],
+                           center: UnitPoint(x: 0.85, y: 0.05), startRadius: 0, endRadius: 720)
             TechGrid()
         }
         .ignoresSafeArea()
@@ -75,18 +86,44 @@ struct TechGrid: View {
             while x <= size.width { lines.move(to: CGPoint(x: x, y: 0)); lines.addLine(to: CGPoint(x: x, y: size.height)); x += spacing }
             var y: CGFloat = 0
             while y <= size.height { lines.move(to: CGPoint(x: 0, y: y)); lines.addLine(to: CGPoint(x: size.width, y: y)); y += spacing }
-            context.stroke(lines, with: .color(.white.opacity(0.035)), lineWidth: 0.5)
+            context.stroke(lines, with: .color(.white.opacity(0.022)), lineWidth: 0.5)
             var dots = Path()
             y = 0
             while y <= size.height {
                 x = 0
-                while x <= size.width { dots.addEllipse(in: CGRect(x: x - 0.9, y: y - 0.9, width: 1.8, height: 1.8)); x += spacing }
+                while x <= size.width { dots.addEllipse(in: CGRect(x: x - 0.8, y: y - 0.8, width: 1.6, height: 1.6)); x += spacing }
                 y += spacing
             }
-            context.fill(dots, with: .color(.white.opacity(0.08)))
+            context.fill(dots, with: .color(.white.opacity(0.05)))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// A symbol on a tile drawn like a tiny Kursor icon: the blue gradient, a sheen across the top
+/// and a thin white rim.
+struct IconTile: View {
+    let symbol: String
+    var size: CGFloat = 24
+    var glyph: CGFloat = 12
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
+        Image(systemName: symbol)
+            .font(.system(size: glyph, weight: .bold))
+            .foregroundStyle(.white)
+            .shadow(color: Theme.navy.opacity(0.35), radius: 0.5, y: 0.5)
+            .frame(width: size, height: size)
+            .background {
+                shape.fill(Theme.accentGradient)
+                shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.28), location: 0),
+                                                  .init(color: .white.opacity(0), location: 0.5)],
+                                          startPoint: .top, endPoint: .bottom))
+            }
+            .overlay(shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.75))
+            .shadow(color: Theme.logoDeep.opacity(0.35), radius: size * 0.15, y: size * 0.06)
+            .accessibilityHidden(true)
     }
 }
 
@@ -147,10 +184,10 @@ extension View {
         #if compiler(>=6.2)
         if #available(macOS 26, *) {
             // .glassProminent drew smaller than its .glass neighbours (no padding), so a selected
-            // chip shrank. Glass over a red-to-blue capsule keeps the size and glows instead.
+            // chip shrank. Glass over a blue gradient capsule keeps the size and glows instead.
             if prominent {
                 self.buttonStyle(.glass).tint(nil).foregroundStyle(.white)
-                    .background(Capsule().fill(Theme.accentGradient).shadow(color: Theme.blue.opacity(0.28), radius: 4))
+                    .background(Capsule().fill(Theme.accentGradient).shadow(color: Theme.logoDeep.opacity(0.35), radius: 4))
             }
             else { self.buttonStyle(.glass).tint(nil) }
         } else {
@@ -210,12 +247,7 @@ struct CardHeader: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(Theme.accentGradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .shadow(color: Theme.blue.opacity(0.22), radius: 3)
+            IconTile(symbol: symbol)
             HUDLabel(title)
         }
         .padding(.bottom, 2)
@@ -243,7 +275,7 @@ struct HUDLabel: View {
     }
 }
 
-/// A status light: glowing green when on, a dim ring when off.
+/// A status light: glowing mint when on, a dim ring when off.
 struct StatusLight: View {
     let on: Bool
     var color: Color = Theme.live
