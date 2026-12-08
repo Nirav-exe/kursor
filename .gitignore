@@ -4,6 +4,7 @@ dist/
 *.xcodeproj/
 xcuserdata/
 .DS_Store
+.vscode/
 
 # Safety net: signing keys, certificates and secrets never belong in the repo.
 *.p12
