@@ -206,8 +206,7 @@ kursor/
 **Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.0-arm64.zip` from
 [Releases](https://github.com/Nirav-exe/Kursor/releases/latest), unzip it and move
 **Kursor.app** to Applications. [SECURITY.md](SECURITY.md#verify-a-download) shows how to
-check, with `Kursor-1.0.0-arm64.zip.sha256`, that the download is the one GitHub built from
-this code.
+check that the download is the one GitHub built from this code.
 
 The release is signed with my own certificate, not notarised by Apple (that needs a paid
 Apple Developer account), so macOS blocks the first launch. To open it the first time:

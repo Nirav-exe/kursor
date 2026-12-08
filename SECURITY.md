@@ -42,7 +42,7 @@ an edit writes the keyboard's stored effect.
 ## Verify a download
 
 ```sh
-# 1. The checksum must match the .sha256 file on the release page
+# 1. The checksum must match the SHA-256 in the release notes
 #    (use the file name of the version you downloaded)
 shasum -a 256 Kursor-1.0.0-arm64.zip
 

@@ -57,6 +57,16 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
+        # Only the zip is uploaded. Its SHA-256 goes in the release notes, and GitHub
+        # also shows it next to the file.
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/Kursor-*.zip dist/Kursor-*.zip.sha256 \
-            --title "Kursor $GITHUB_REF_NAME" --generate-notes
+          ZIP=$(ls dist/Kursor-*.zip)
+          SUM=$(cut -d ' ' -f 1 "$ZIP.sha256")
+          {
+            echo "**SHA-256** of \`$(basename "$ZIP")\`:"
+            echo "\`$SUM\`"
+            echo
+            echo "How to check the download and open it the first time: [SECURITY.md](https://github.com/$GITHUB_REPOSITORY/blob/main/SECURITY.md#verify-a-download)"
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" "$ZIP" \
+            --title "Kursor $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes
