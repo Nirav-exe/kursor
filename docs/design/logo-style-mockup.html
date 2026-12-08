@@ -1,0 +1,137 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:R;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/files/nunito-latin-700-normal.woff2)}
+@font-face{font-family:R;font-weight:800;src:url(https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/files/nunito-latin-800-normal.woff2)}
+@font-face{font-family:R;font-weight:900;src:url(https://cdn.jsdelivr.net/npm/@fontsource/nunito@5/files/nunito-latin-900-normal.woff2)}
+@font-face{font-family:M;font-weight:800;src:url(https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/files/jetbrains-mono-latin-800-normal.woff2)}
+:root{--navy:#151A3D;--ink:#0E1A8A;--b1:#5B9BFF;--b2:#2B4FE6;--white:#fff;--body:#E6ECFF;--coral:#FF6B4A;--amber:#FFC23D;--mint:#35D49A;
+--line:3px solid var(--navy);--shadow:5px 7px 0 rgba(14,26,138,.38);--shadow-s:3px 4px 0 rgba(14,26,138,.38)}
+*{box-sizing:border-box;margin:0}
+body{background:#e9edf5;font-family:R,sans-serif;color:var(--navy);padding:28px}
+.win{width:960px;height:880px;border-radius:22px;overflow:hidden;display:flex;border:var(--line);box-shadow:0 30px 60px rgba(10,16,60,.35)}
+/* sidebar */
+.side{width:230px;background:var(--navy);padding:16px 14px;display:flex;flex-direction:column;color:#fff;position:relative}
+.lights{display:flex;gap:8px;margin:4px 4px 26px}.lights i{width:13px;height:13px;border-radius:50%;background:#FF5F57;border:1.5px solid rgba(0,0,0,.25)}.lights i:nth-child(2){background:#FEBC2E}.lights i:nth-child(3){background:#28C840}
+.sec{font-weight:900;font-size:11px;letter-spacing:1.6px;opacity:.5;margin:14px 8px 8px}
+.row{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:14px;font-weight:800;font-size:15px;margin-bottom:6px;color:#DDE5FF}
+.row svg{width:17px;height:17px;flex:none}
+.row.sel{background:linear-gradient(135deg,#fff,var(--body));color:var(--navy);border:2.5px solid #0B0F2E;box-shadow:3px 4px 0 #070A24;position:relative;overflow:hidden;padding-left:20px}
+.row.sel:before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:linear-gradient(var(--coral) 0 33%,var(--amber) 33% 66%,var(--mint) 66%)}
+.pill{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:1px;padding:3px 8px;border-radius:99px;background:var(--mint);color:var(--navy);border:2px solid var(--navy)}
+.foot{margin-top:auto;display:flex;gap:12px;padding:6px}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2.5px solid #0B0F2E;box-shadow:3px 4px 0 #070A24}
+/* main */
+.main{flex:1;position:relative;background:linear-gradient(135deg,var(--b1),var(--b2));padding:22px 26px;overflow:hidden}
+.main:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0) 45%);pointer-events:none}
+.title{color:#fff;font-weight:900;font-size:18px;margin:0 0 16px 2px;position:relative}
+.wm{position:absolute;right:-60px;bottom:-40px;width:520px;height:520px;opacity:.16;pointer-events:none}
+.card{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.90),rgba(230,236,255,.80));backdrop-filter:blur(18px) saturate(1.4);border:var(--line);border-radius:26px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:18px}
+.card:before{content:"";position:absolute;left:14px;right:40%;top:6px;height:10px;border-radius:99px;background:linear-gradient(90deg,rgba(255,255,255,.95),rgba(255,255,255,0));pointer-events:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid .card{margin:0}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.tile{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--b1),var(--b2));border:2.5px solid var(--navy);box-shadow:var(--shadow-s);display:grid;place-items:center;position:relative;overflow:hidden;flex:none}
+.tile:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,0) 50%)}
+.tile svg{width:21px;height:21px;position:relative;z-index:1}
+.h{font-weight:900;font-size:19px;letter-spacing:-.2px}
+.sub{font-weight:800;font-size:11px;letter-spacing:1.6px;opacity:.5}
+.profile{display:flex;align-items:center;gap:16px;padding:14px 18px}
+.profile .tile{width:58px;height:58px;border-radius:17px}.profile .tile svg{width:30px;height:30px}
+.name{font-weight:900;font-size:34px;line-height:1}
+.active{display:inline-flex;align-items:center;margin-left:10px;vertical-align:6px;font-size:12px;font-weight:900;letter-spacing:1.4px;color:#fff;padding:5px 11px 7px;border-radius:99px;background:linear-gradient(135deg,var(--b1),var(--b2));border:2.5px solid var(--navy);box-shadow:2px 3px 0 rgba(14,26,138,.38);position:relative;overflow:hidden}
+.active:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--coral) 0 33%,var(--amber) 33% 66%,var(--mint) 66%)}
+.status{margin-left:auto;display:flex;gap:10px;align-items:center}
+.chip{display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:99px;background:#fff;border:2.5px solid var(--navy);font-weight:900;font-size:12px;box-shadow:2px 3px 0 rgba(14,26,138,.3)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mint);border:2px solid var(--navy)}
+.field{height:38px;border:2.5px solid var(--navy);border-radius:13px;background:#fff;display:flex;align-items:center;padding:0 13px;font-weight:800;font-size:15px;box-shadow:inset 0 3px 0 rgba(21,26,61,.08)}
+.icons{display:flex;gap:9px;margin-top:12px}
+.key{width:38px;height:38px;border-radius:12px;background:#fff;border:2.5px solid var(--navy);box-shadow:0 4px 0 var(--navy);display:grid;place-items:center}
+.key svg{width:18px;height:18px}
+.key.on{background:linear-gradient(135deg,var(--b1),var(--b2))}
+.lab{display:flex;align-items:center;gap:12px;font-weight:800;font-size:15px;margin-top:10px}
+.lab b{width:86px;font-weight:800}
+.pop{flex:1;height:34px;border:2.5px solid var(--navy);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 12px;font-weight:800;font-size:14px;box-shadow:2px 3px 0 rgba(14,26,138,.3)}
+.pop i{width:22px;height:22px;border-radius:8px;background:linear-gradient(135deg,var(--b1),var(--b2));border:2px solid var(--navy);display:grid;place-items:center;color:#fff;font-style:normal;font-size:11px}
+.well{width:34px;height:34px;border-radius:50%;border:3px solid var(--navy);box-shadow:2px 3px 0 rgba(14,26,138,.35);background:#FF3B30}
+.swatch{width:70px;height:30px;border-radius:10px;border:2.5px solid var(--navy);background:#FF3B30;box-shadow:2px 3px 0 rgba(14,26,138,.3)}
+.slider{flex:1;height:14px;border-radius:99px;border:2.5px solid var(--navy);background:#fff;position:relative}
+.slider span{position:absolute;left:0;top:0;bottom:0;width:66%;border-radius:99px;background:linear-gradient(90deg,var(--b1),var(--b2))}
+.slider em{position:absolute;left:calc(66% - 12px);top:-8px;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid var(--navy);box-shadow:2px 3px 0 rgba(14,26,138,.35)}
+.note{font-weight:700;font-size:13px;opacity:.6;margin-top:10px;line-height:1.35}
+.levels{display:flex;gap:10px}
+.lv{flex:1;height:58px;border-radius:15px;background:#fff;border:2.5px solid var(--navy);box-shadow:0 5px 0 var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lv b{font-family:M;font-size:17px}.lv small{font-weight:800;font-size:11px;opacity:.55}
+.lv.on{background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff}.lv.on small{opacity:.85}
+.rail{margin-top:16px;display:flex;align-items:center;gap:10px}
+.arrow{width:34px;height:34px;border-radius:50%;background:#fff;border:2.5px solid var(--navy);display:grid;place-items:center;font-weight:900;box-shadow:2px 3px 0 rgba(14,26,138,.3)}
+.track{flex:1;height:54px;border-radius:99px;border:2.5px solid var(--navy);background:#fff;display:flex;align-items:center;justify-content:space-around;position:relative;overflow:hidden}
+.track:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--coral),var(--amber),var(--mint),var(--b1))}
+.track span{font-family:M;font-size:14px;opacity:.45;position:relative;z-index:1}
+.track .big{opacity:1;font-size:19px;color:#fff;background:linear-gradient(135deg,var(--b1),var(--b2));padding:6px 16px;border-radius:99px;border:2.5px solid var(--navy)}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btn{padding:8px 16px;border-radius:99px;background:#fff;border:2.5px solid var(--navy);font-weight:900;font-size:14px;box-shadow:2px 3px 0 rgba(14,26,138,.35)}
+</style></head><body>
+<div class="win">
+ <div class="side">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="sec">PROFILES</div>
+  <div class="row sel"><svg viewBox="0 0 24 24" fill="none" stroke="#2B4FE6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Coding<span class="pill">ACTIVE</span></div>
+  <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="#8FB4FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/></svg>Gaming</div>
+  <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="#8FB4FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</div>
+  <div class="sec">KURSOR</div>
+  <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="#8FB4FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v6M8 8h8v5a4 4 0 0 1-8 0zM12 17v5"/></svg>Devices</div>
+  <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="#8FB4FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.2 7 10 4-1.8 7-5.6 7-10V6z"/></svg>Privacy</div>
+  <div class="foot">
+   <div class="round" style="background:#FFDD00"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/></svg></div>
+   <div class="round" style="background:var(--coral)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></div>
+  </div>
+ </div>
+ <div class="main">
+  <svg class="wm" viewBox="0 0 1024 1024"><rect x="282" y="262" width="128" height="500" rx="40" fill="#fff"/><rect x="282" y="590" width="128" height="40" fill="#FF6B4A"/><rect x="282" y="648" width="128" height="40" fill="#FFC23D"/><rect x="282" y="706" width="128" height="40" fill="#35D49A"/><path d="M446 512 L752 262 L590 512 L752 762 Z" fill="#fff"/></svg>
+  <div class="title">Coding</div>
+  <div class="card profile">
+   <div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></div>
+   <div><div class="sub">PROFILE</div><div class="name">Coding<span class="active">ACTIVE</span></div></div>
+   <div class="status">
+    <div class="chip"><span class="dot"></span>Keyboard</div>
+    <div class="chip"><span class="dot"></span>Mouse</div>
+    <div class="arrow" style="width:38px;height:38px">↻</div>
+   </div>
+  </div>
+  <div class="card">
+   <div class="hd"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M5 19 10 5l5 14M7 14h6M18 5v14"/></svg></div><div class="h">Name &amp; icon</div></div>
+   <div class="field">Coding</div>
+   <div class="icons">
+    <div class="key on"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></div>
+    <div class="key"><svg viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/></svg></div>
+    <div class="key"><svg viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.4" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div>
+    <div class="key"><svg viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.4" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="15" width="4" height="6" rx="1.5"/><rect x="17" y="15" width="4" height="6" rx="1.5"/></svg></div>
+    <div class="key"><svg viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.4" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+    <div class="key"><svg viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.4" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg></div>
+    <div class="key"><svg viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
+    <div class="key"><svg viewBox="0 0 24 24" fill="none" stroke="#151A3D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 2-5 0 2 1 3 2 3 0-4 2-6 2-9z"/></svg></div>
+   </div>
+  </div>
+  <div class="grid">
+   <div class="card">
+    <div class="hd"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div><div class="h">Keyboard</div><div class="well" style="margin-left:auto"></div></div>
+    <div class="lab"><b>Mode</b><div class="pop">Solid colour<i>▾</i></div></div>
+    <div class="lab"><b>Colour</b><div class="swatch"></div></div>
+    <div class="lab"><b>Brightness</b><div class="slider"><span></span><em></em></div></div>
+   </div>
+   <div class="card">
+    <div class="hd"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg></div><div class="h">Mouse lighting</div><div class="well" style="margin-left:auto"></div></div>
+    <div class="lab"><b>Mode</b><div class="pop">Match keyboard<i>▾</i></div></div>
+    <div class="note">Logo and DPI strip. The number of lit DPI LEDs still shows the DPI level.</div>
+   </div>
+  </div>
+  <div class="card" style="margin-top:18px">
+   <div class="hd"><div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/></svg></div><div class="h">Mouse DPI</div><div class="sub" style="margin-left:auto">MAX 25,600</div></div>
+   <div class="levels">
+    <div class="lv"><b>800</b><small>Level 1</small></div><div class="lv"><b>1,200</b><small>Level 2</small></div><div class="lv"><b>1,600</b><small>Level 3</small></div>
+    <div class="lv on"><b>2,000</b><small>Level 4</small></div><div class="lv"><b>6,400</b><small>Level 5</small></div><div class="lv"><b>20,000</b><small>Level 6</small></div>
+   </div>
+   <div class="rail"><div class="arrow">‹</div><div class="track"><span>1,200</span><span>1,600</span><span class="big">2,000</span><span>2,400</span><span>3,200</span></div><div class="arrow">›</div></div>
+   <div class="btns"><div class="btn">Add level</div><div class="btn">Remove last</div></div>
+  </div>
+ </div>
+</div>
+</body></html>
