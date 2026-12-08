@@ -31,7 +31,13 @@ public struct HIDReportDescriptor: Sendable {
         public var reportID: UInt8
     }
 
-    public enum ParseError: Error, Equatable { case truncated, unbalancedCollection }
+    public enum ParseError: Error, Equatable { case truncated, unbalancedCollection, tooLarge }
+
+    /// Limits that no real keyboard, mouse or lamp array comes near. A broken or hostile device
+    /// could otherwise declare billions of fields, so Kursor would hang or overflow parsing it.
+    static let maxReportSize = 256          // bits in one field
+    static let maxReportCount = 4096        // fields in one main item
+    static let maxReportBits = 8 * 4096     // bits in one report (4 KB)
 
     public init(_ bytes: [UInt8]) throws {
         struct Globals {
@@ -72,6 +78,9 @@ public struct HIDReportDescriptor: Sendable {
                 let reportType: ReportType = tag == 0x8 ? .input : tag == 0x9 ? .output : .feature
                 let key = ReportKey(type: reportType, reportID: globals.reportID)
                 var offset = reportBits[key] ?? 0
+                guard globals.reportSize * globals.reportCount <= Self.maxReportBits - offset else {
+                    throw ParseError.tooLarge
+                }
                 // A field without usages is padding. Constant fields that do have usages are
                 // read-only values (LampArray marks its attributes this way), so they count.
                 let isVariable = value & 0x02 != 0
@@ -97,9 +106,13 @@ public struct HIDReportDescriptor: Sendable {
                 usages = []; usageMin = nil
             // Global items
             case (1, 0x0): globals.usagePage = value & 0xFFFF
-            case (1, 0x7): globals.reportSize = Int(value)
+            case (1, 0x7):
+                guard value <= Self.maxReportSize else { throw ParseError.tooLarge }
+                globals.reportSize = Int(value)
             case (1, 0x8): globals.reportID = UInt8(truncatingIfNeeded: value)
-            case (1, 0x9): globals.reportCount = Int(value)
+            case (1, 0x9):
+                guard value <= Self.maxReportCount else { throw ParseError.tooLarge }
+                globals.reportCount = Int(value)
             case (1, 0xA): stack.append(globals)
             case (1, 0xB): if let top = stack.popLast() { globals = top }
             // Local items
