@@ -19,23 +19,28 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    sectionHeader("Profiles")
-                    ForEach(model.profiles) { profile in
-                        SidebarRow(title: profile.name.isEmpty ? "Untitled" : profile.name, symbol: profile.symbol,
-                                   selected: selection == .profile(profile.id),
-                                   active: profile.id == model.activeProfileID) {
-                            selection = .profile(profile.id)
-                        }
+            // A List, not a ScrollView: macOS draws and hit-tests each List row as its own view, so
+            // a click always lands on the row under the pointer. With a ScrollView the rows could be
+            // drawn a toolbar's height lower than where clicks were taken, so a click picked the
+            // row below.
+            List {
+                sectionHeader("Profiles").sidebarListRow()
+                ForEach(model.profiles) { profile in
+                    SidebarRow(title: profile.name.isEmpty ? "Untitled" : profile.name, symbol: profile.symbol,
+                               selected: selection == .profile(profile.id),
+                               active: profile.id == model.activeProfileID) {
+                        selection = .profile(profile.id)
                     }
-                    sectionHeader("Kursor").padding(.top, 10)
-                    SidebarRow(title: "Devices", symbol: "cable.connector", selected: selection == .devices) { selection = .devices }
-                    SidebarRow(title: "Privacy", symbol: "lock.shield", selected: selection == .privacy) { selection = .privacy }
+                    .sidebarListRow()
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                sectionHeader("Kursor").padding(.top, 10).sidebarListRow()
+                SidebarRow(title: "Devices", symbol: "cable.connector", selected: selection == .devices) { selection = .devices }
+                    .sidebarListRow()
+                SidebarRow(title: "Privacy", symbol: "lock.shield", selected: selection == .privacy) { selection = .privacy }
+                    .sidebarListRow()
             }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
             .scrollIndicators(.never)
             .background(Theme.sidebar)
             .safeAreaInset(edge: .bottom) {
@@ -156,6 +161,16 @@ struct SidebarRow: View {
         .clipShape(shape)
         .overlay(shape.stroke(Theme.sidebarOutline, lineWidth: Theme.controlOutline))
         .background(shape.fill(Theme.sidebarShadow).offset(Theme.controlShadow))
+    }
+}
+
+private extension View {
+    /// A sidebar row with the sticker look: no system highlight, separator or background, and
+    /// the same 6 pt gaps as before.
+    func sidebarListRow() -> some View {
+        listRowInsets(EdgeInsets(top: 3, leading: 12, bottom: 3, trailing: 12))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
 
