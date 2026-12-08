@@ -2,33 +2,36 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleDisplayName</key>
-	<string>Kursor</string>
-	<key>CFBundleExecutable</key>
-	<string>Kursor</string>
-	<key>CFBundleIconFile</key>
-	<string>AppIcon</string>
-	<key>CFBundleIdentifier</key>
-	<string>io.github.kursor.Kursor</string>
-	<key>CFBundleName</key>
-	<string>Kursor</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>1.0.0</string>
-	<key>CFBundleVersion</key>
-	<string>1</string>
-	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.utilities</string>
-	<key>LSMinimumSystemVersion</key>
-	<string>15.0</string>
-	<key>LSUIElement</key>
-	<true/>
-	<key>NSAudioCaptureUsageDescription</key>
-	<string>Kursor listens to your Mac's sound output only while sound-reactive lighting is on, so the keyboard lights can follow the music. Audio is never recorded, saved or sent anywhere.</string>
-	<key>NSHighResolutionCapable</key>
-	<true/>
-	<key>NSHumanReadableCopyright</key>
-	<string>Open source under the MIT License.</string>
+    <key>CFBundleName</key>
+    <string>Kursor</string>
+    <key>CFBundleDisplayName</key>
+    <string>Kursor</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.nirav-exe.Kursor</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleExecutable</key>
+    <string>Kursor</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.utilities</string>
+    <!-- Menu bar app: no Dock icon while only the menu is in use. The app shows in the Dock
+         and Cmd-Tab while the dashboard window is open (see DashboardView). -->
+    <key>LSUIElement</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <!-- Shown by macOS the first time sound-reactive lighting is turned on. -->
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Kursor listens to your Mac's sound output only while sound-reactive lighting is on, so the keyboard lights can follow the music. Audio is never recorded, saved or sent anywhere.</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Open source under the MIT License.</string>
 </dict>
 </plist>
