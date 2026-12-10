@@ -44,12 +44,12 @@ an edit writes the keyboard's stored effect.
 ```sh
 # 1. The checksum must match the SHA-256 in the release notes
 #    (use the file name of the version you downloaded)
-shasum -a 256 Kursor-1.0.1-arm64.zip
+shasum -a 256 Kursor-1.0.2-arm64.zip
 
 # 2. Confirm GitHub Actions built this exact file from this repository
 #    (1.0.1 was built on my Mac because GitHub had no Mac free, so it has no
 #    attestation; for 1.0.1, steps 1 and 3 are the checks)
-gh attestation verify Kursor-1.0.1-arm64.zip --repo Nirav-exe/kursor
+gh attestation verify Kursor-1.0.2-arm64.zip --repo Nirav-exe/kursor
 
 # 3. After unzipping, check the signature and entitlements
 codesign --verify --strict --verbose=2 Kursor.app

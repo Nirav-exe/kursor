@@ -8,7 +8,7 @@ A small, native **macOS menu bar app** that controls your keyboard and mouse tog
 
 It works with **Logitech mice** and **keyboards with an Evision controller**, plus any brand's **Dynamic Lighting** devices, like my own **Logitech G502 HERO** and **EvoFox Ronin TKL**. One Coding, Gaming or Music profile switches both devices at once, so you don't need Logitech G HUB and a vendor app that only runs on Windows.
 
-**Status:** version 1.0.1 is out. [Download it](https://github.com/Nirav-exe/Kursor/releases/latest) or build it from source. New in 1.0.1: clicking a profile in the sidebar picks that profile again, and switching profiles no longer reconnects every device, so it is quicker.
+**Status:** version 1.0.2 is out. [Download it](https://github.com/Nirav-exe/Kursor/releases/latest) or build it from source. New in 1.0.2: the Privacy page is now called Security and only holds the Input Monitoring and Screen & System Audio Recording settings. The full privacy notes are [below](#privacy-and-security).
 
 I built this project because **I didn't want to open two separate vendor apps** for my mouse and keyboard. Now one small app does both.
 
@@ -205,7 +205,7 @@ kursor/
 
 ### Option 1: download the app
 
-**Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.1-arm64.zip` from
+**Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.2-arm64.zip` from
 [Releases](https://github.com/Nirav-exe/Kursor/releases/latest), unzip it and move
 **Kursor.app** to Applications. [SECURITY.md](SECURITY.md#verify-a-download) shows how to
 check the download's checksum and signature.
@@ -293,7 +293,7 @@ Full details, including how to verify a download: [SECURITY.md](SECURITY.md).
 - [x] Profiles that switch with the front app
 - [x] Every Logitech HID++ mouse, Evision keyboards and Dynamic Lighting devices
 - [x] Sticker-style dashboard with a Light/Dark theme switch, Devices page and in-app colour wheel
-- [x] A signed download under Releases (latest: v1.0.1)
+- [x] A signed download under Releases (latest: v1.0.2)
 - [ ] Macros
 
 ## Probe your devices
