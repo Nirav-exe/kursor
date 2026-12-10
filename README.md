@@ -44,6 +44,7 @@ The keyboard protocol is written up in [docs/keyboard-protocol.md](docs/keyboard
 - **Lights that follow the music.** Kursor listens to whatever the Mac is playing and turns it into bass, mid and treble. The keyboard becomes an equaliser with falling notes, a pulse or ripples across the keys, and the mouse changes colour with the beat. Nothing is recorded.
 - **Keyboard lighting.** A solid colour from an in-app colour wheel, or any of the keyboard's 19 built-in effects (wave, ripples, rain, fireworks and more), with brightness and speed.
 - **Mouse lighting and DPI.** The G502's logo and DPI strip can be solid, breathing, colour cycle or match the keyboard. DPI goes from 100 to 25,600, picked from a scroller of presets, with your own levels for the mouse's DPI button.
+- **A Security page with the two switches Kursor needs.** It shows whether Input Monitoring is on, and opens Input Monitoring or Screen & System Audio Recording in System Settings with one click.
 - **A Devices page that tells you what's going on.** Each device shows how it's connected (USB, receiver or Bluetooth), the protocol it speaks, its USB ID, what it can do and whether Kursor can reach it.
 - **Lives in the menu bar.** Switch profiles from the menu bar without opening anything. The ⏻ button asks first, then quits Kursor completely, with nothing left running.
 
@@ -82,8 +83,8 @@ Have one? I'd love to hear whether it works.</sub>
 | Hardware | IOKit HID, Logitech HID++ 2.0, HID LampArray, report descriptor parsing |
 | Sound | Core Audio process tap and FFT band analysis (bass, mid, treble) |
 | Storage | One JSON file: `~/Library/Application Support/Kursor/profiles.json` |
-| Quality | XCTest (83 tests), GitHub Actions CI, hardened runtime, pinned actions |
-| Releases | GitHub Actions builds, signs and attests every tagged release |
+| Quality | XCTest (90 tests), GitHub Actions CI, hardened runtime, pinned actions |
+| Releases | Signed with Kursor's own release certificate, with a SHA-256 checksum in every release's notes |
 
 ## How it works
 
@@ -133,7 +134,8 @@ flowchart LR
 
 <br>
 
-Pushing a `v*` tag runs the release workflow on GitHub Actions.
+Pushing a `v*` tag runs the release workflow on GitHub Actions. When GitHub has no Mac free,
+the same steps run on my Mac with the same certificate (1.0.1 was built that way).
 
 ```mermaid
 flowchart LR
@@ -206,7 +208,7 @@ kursor/
 **Download** (macOS 15 or later on Apple silicon): get `Kursor-1.0.1-arm64.zip` from
 [Releases](https://github.com/Nirav-exe/Kursor/releases/latest), unzip it and move
 **Kursor.app** to Applications. [SECURITY.md](SECURITY.md#verify-a-download) shows how to
-check that the download is the one GitHub built from this code.
+check the download's checksum and signature.
 
 The release is signed with my own certificate, not notarised by Apple (that needs a paid
 Apple Developer account), so macOS blocks the first launch. To open it the first time:
@@ -248,7 +250,7 @@ A build you make yourself opens without the first-launch warning. Want a zip wit
 
 ### Permissions
 
-On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk to the devices. If you use a Music-style profile, it also asks for **System Audio Recording**.
+On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk to the devices. If you use a Music-style profile, it also asks for **Screen & System Audio Recording**. The **Security** page in the dashboard shows both and opens the right System Settings pane.
 
 ## Where to find it
 
@@ -268,7 +270,7 @@ Kursor is built so that nothing leaves your Mac.
 - **It reads only what it asked for.** Input Monitoring is needed because the devices' settings channel shares a USB connection with typing and clicking. Kursor keeps only the replies to its own commands and drops every other report, keystrokes included.
 - **Sound is never recorded.** Kursor listens to the Mac's audio only while a Music-style profile is active, and analyses it in memory.
 - **One file on disk:** `~/Library/Application Support/Kursor/profiles.json`.
-- **Signed and checkable releases.** Every release is built in public by GitHub Actions, ships a SHA-256 checksum and a build-provenance attestation, and runs with the hardened runtime.
+- **Signed and checkable releases.** Every release is signed with the same Kursor certificate, ships a SHA-256 checksum and runs with the hardened runtime. Releases built by GitHub Actions also carry a build-provenance attestation.
 
 Full details, including how to verify a download: [SECURITY.md](SECURITY.md).
 
@@ -315,8 +317,6 @@ swift run kursor-probe lamps rainbow         # left-to-right rainbow for 10 s, t
 ```
 
 The raw output from my own devices is in [docs/](docs/), for comparison.
-
-</details>
 
 ## Support
 
