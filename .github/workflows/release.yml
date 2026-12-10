@@ -22,14 +22,23 @@ jobs:
         run: swift test
       # Releases are signed with Kursor's own certificate (self-signed, kept only in the
       # repository's secrets), so every release has the same identity and macOS keeps
-      # Kursor's Input Monitoring permission when you update. Without the secret, the
-      # build falls back to ad-hoc signing.
+      # Kursor's Input Monitoring permission when you update. A tag build fails without
+      # the secret or with a different certificate; only a manual dry run falls back to
+      # ad-hoc signing.
       - name: Load the release signing certificate
         env:
           P12: ${{ secrets.RELEASE_SIGNING_P12 }}
           P12_PASSWORD: ${{ secrets.RELEASE_SIGNING_PASSWORD }}
         run: |
-          if [ -z "$P12" ]; then echo "No signing secret; using ad-hoc signing."; exit 0; fi
+          EXPECTED_SHA1=0F74CF471BEF10E3E046D3F3E0D79C131CD00FF4
+          if [ -z "$P12" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "::error::RELEASE_SIGNING_P12 is missing; a release must be signed with the release certificate."
+              exit 1
+            fi
+            echo "No signing secret; dry run uses ad-hoc signing."
+            exit 0
+          fi
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
           KEYCHAIN_PASSWORD=$(openssl rand -hex 16)
           echo "$P12" | base64 --decode > "$RUNNER_TEMP/identity.p12"
@@ -41,7 +50,11 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/identity.p12"
           HASH=$(security find-certificate -c "Kursor Release Signing" -Z "$KEYCHAIN" | awk '/SHA-1/ {print $3}')
-          echo "SIGN_IDENTITY=$HASH" >> "$GITHUB_ENV"
+          if [ "$HASH" != "$EXPECTED_SHA1" ]; then
+            echo "::error::Signing certificate SHA-1 is $HASH, expected $EXPECTED_SHA1."
+            exit 1
+          fi
+          echo "SIGN_IDENTITY=$EXPECTED_SHA1" >> "$GITHUB_ENV"
       - name: Build, sign and zip
         run: scripts/bundle.sh --zip
       - name: Show the signing identity

@@ -38,8 +38,11 @@ an edit writes the keyboard's stored effect.
   if any file inside it is changed after the build, and keeps your permissions across updates
   that share a certificate. It is not an Apple Developer ID, so the
   first-open warning below still applies.
-- **Public builds**: every release is built by GitHub Actions from a tagged commit
-  (`.github/workflows/release.yml`). The build log is public.
+- **Public builds**: tagged releases are built by GitHub Actions from the tagged commit
+  (`.github/workflows/release.yml`) when a GitHub Mac runner is free, and the build log is
+  public. 1.0.1 and 1.0.2 were built on my Mac with the same steps (`scripts/bundle.sh --zip`),
+  so they have no attestation. From 1.0.3 on, release zips no longer carry macOS AppleDouble
+  (`._`) files, so unzipping with `unzip` instead of Finder keeps the signature valid.
 - **Checksums and provenance**: each release ships a SHA-256 checksum and a signed
   GitHub build-provenance attestation.
 
