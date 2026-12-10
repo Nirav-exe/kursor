@@ -135,7 +135,9 @@ flowchart LR
 <br>
 
 Pushing a `v*` tag runs the release workflow on GitHub Actions. When GitHub has no Mac free,
-the same steps run on my Mac with the same certificate (1.0.1 was built that way).
+the same steps run on my Mac with the same certificate (1.0.1 and 1.0.2 were built that way).
+1.0.2 moved to a new signing certificate, so if you update from 1.0.0 or 1.0.1, switch Input
+Monitoring on again once ([details](SECURITY.md#how-the-app-is-protected)).
 
 ```mermaid
 flowchart LR

@@ -28,11 +28,15 @@ an edit writes the keyboard's stored effect.
 - **Hardened runtime** is on. The only extra entitlement is `com.apple.security.device.audio-input`
   (see `Resources/Kursor.entitlements`). Kursor has no Accessibility access and cannot
   type or click for you.
-- **Code signature**: release builds are signed with Kursor's own self-signed certificate
-  ("Kursor Release Signing", SHA-1 `DC:13:D8:B5:8D:3D:48:EE:8A:52:72:8D:06:14:ED:D6:84:82:D3:8D`),
-  kept only in the repository's GitHub Actions secrets. macOS refuses to run the app if any
-  file inside it is changed after the build, and keeps your permissions across updates
-  because every release has the same identity. It is not an Apple Developer ID, so the
+- **Code signature**: release builds are signed with Kursor's own self-signed certificate.
+  From 1.0.2 on it is "Kursor Release Signing 2", SHA-1
+  `0F:74:CF:47:1B:EF:10:E3:E0:46:D3:F3:E0:D7:9C:13:1C:D0:0F:F4`. 1.0.0 and 1.0.1 were signed
+  with "Kursor Release Signing", SHA-1 `DC:13:D8:B5:8D:3D:48:EE:8A:52:72:8D:06:14:ED:D6:84:82:D3:8D`;
+  its private key was lost, so 1.0.2 moved to a new certificate. **If you update from 1.0.0 or
+  1.0.1, switch Input Monitoring on again once**: in System Settings › Privacy & Security ›
+  Input Monitoring, remove Kursor, add it again and turn it on. macOS refuses to run the app
+  if any file inside it is changed after the build, and keeps your permissions across updates
+  that share a certificate. It is not an Apple Developer ID, so the
   first-open warning below still applies.
 - **Public builds**: every release is built by GitHub Actions from a tagged commit
   (`.github/workflows/release.yml`). The build log is public.
@@ -47,14 +51,14 @@ an edit writes the keyboard's stored effect.
 shasum -a 256 Kursor-1.0.2-arm64.zip
 
 # 2. Confirm GitHub Actions built this exact file from this repository
-#    (1.0.1 was built on my Mac because GitHub had no Mac free, so it has no
-#    attestation; for 1.0.1, steps 1 and 3 are the checks)
+#    (1.0.1 and 1.0.2 were built on my Mac, so they have no attestation;
+#    for them, steps 1 and 3 are the checks)
 gh attestation verify Kursor-1.0.2-arm64.zip --repo Nirav-exe/kursor
 
 # 3. After unzipping, check the signature and entitlements
 codesign --verify --strict --verbose=2 Kursor.app
 codesign -d --entitlements - Kursor.app
-# The certificate's SHA-1 must match the one above
+# The certificate's SHA-1 must match the one above for your version
 codesign -d --extract-certificates=/tmp/kursor-cert Kursor.app && openssl x509 -inform der -in /tmp/kursor-cert0 -noout -fingerprint -sha1
 ```
 
