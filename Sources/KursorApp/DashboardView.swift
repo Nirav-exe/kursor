@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 enum SidebarItem: Hashable {
     case profile(UUID)
     case devices
-    case privacy
+    case security
 }
 
 /// The full window: profiles on the left, the selected profile's settings on the right.
@@ -36,7 +36,7 @@ struct DashboardView: View {
                 sectionHeader("Kursor").padding(.top, 10).sidebarListRow()
                 SidebarRow(title: "Devices", symbol: "cable.connector", selected: selection == .devices) { selection = .devices }
                     .sidebarListRow()
-                SidebarRow(title: "Privacy", symbol: "lock.shield", selected: selection == .privacy) { selection = .privacy }
+                SidebarRow(title: "Security", symbol: "lock.shield", selected: selection == .security) { selection = .security }
                     .sidebarListRow()
             }
             .listStyle(.sidebar)
@@ -68,8 +68,8 @@ struct DashboardView: View {
                 }
             case .devices:
                 DevicesView()
-            case .privacy:
-                PrivacyView()
+            case .security:
+                SecurityView()
             case nil:
                 ContentUnavailableView("Pick a profile", systemImage: "keyboard",
                                        description: Text("Each profile sets your keyboard and mouse together."))
@@ -535,7 +535,7 @@ struct ProfileEditor: View {
     }
 }
 
-// MARK: - Devices and privacy
+// MARK: - Devices and security
 
 /// The top of every profile page: its icon and name, whether it is active, and a live
 /// readout of the devices and the mouse's DPI.
@@ -696,76 +696,26 @@ extension KursorCore.RGBColor {
     }
 }
 
-struct PrivacyView: View {
+struct SecurityView: View {
     @State private var inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
-
-    private struct Item: Identifiable {
-        let id = UUID()
-        let symbol: String
-        let tint: Color
-        let title: String
-        let when: String
-        let detail: String
-    }
-
-    private let items: [Item] = [
-        Item(symbol: "wifi.slash", tint: Theme.live, title: "Internet", when: "Never",
-             detail: "Kursor has no network code: no analytics, no crash reports, no updates checking in."),
-        Item(symbol: "keyboard", tint: Theme.blue, title: "Keyboard and mouse", when: "Always",
-             detail: "Only their lighting and DPI settings. Kursor reads the replies to its own commands; your typing and clicks are thrown away before they are even copied."),
-        Item(symbol: "waveform", tint: Theme.amber, title: "Sound", when: "Music profiles only",
-             detail: "Listens to what your Mac plays only while a sound style is on, turns it into a few volume levels, and throws it away. Nothing is recorded."),
-        Item(symbol: "internaldrive", tint: Theme.coral, title: "Your data", when: "On this Mac",
-             detail: "Your profiles are one small file in Application Support. Lighting changes stay in the devices' temporary memory."),
-        Item(symbol: "hand.raised", tint: Theme.logoLight, title: "Typing or clicking for you", when: "Never",
-             detail: "Kursor has no Accessibility access, so it cannot control your Mac."),
-    ]
 
     var body: some View {
         ScrollView {
             GlassGroup {
                 VStack(alignment: .leading, spacing: Theme.gap) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        CardHeader(title: "What Kursor can access", symbol: "lock.shield")
-                        ForEach(items) { item in row(item) }
-                    }
-                    .glassCard()
                     permissionsCard
+                    Link("What Kursor can access: read the privacy notes on GitHub",
+                         destination: URL(string: "https://github.com/Nirav-exe/kursor#privacy-and-security")!)
+                        .font(.callout)
                 }
                 .padding(Theme.pagePadding)
             }
         }
         .tint(Theme.accent)
-        .navigationTitle("Privacy")
+        .navigationTitle("Security")
         .onAppear {
             inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
         }
-    }
-
-    private func row(_ item: Item) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: item.symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.navyInk)
-                .frame(width: 36, height: 36)
-                .sticker(in: RoundedRectangle(cornerRadius: 11, style: .continuous), fill: AnyShapeStyle(item.tint), gloss: true)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack {
-                    Text(item.title).font(.system(size: 15, weight: .black, design: .rounded))
-                    Spacer()
-                    Text(item.when.uppercased())
-                        .font(.system(size: 10, weight: .black, design: .rounded))
-                        .tracking(0.8)
-                        .padding(.horizontal, 9).padding(.vertical, 3)
-                        .sticker(in: Capsule(), lift: false, lineWidth: 2)
-                }
-                Text(item.detail)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private var permissionsCard: some View {
