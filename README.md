@@ -135,7 +135,7 @@ flowchart LR
 <br>
 
 Pushing a `v*` tag runs the release workflow on GitHub Actions. When GitHub has no Mac free,
-the same steps run on my Mac with the same certificate (1.0.1 and 1.0.2 were built that way).
+the same steps run on my Mac (1.0.1 and 1.0.2 were built that way).
 1.0.2 moved to a new signing certificate, so if you update from 1.0.0 or 1.0.1, switch Input
 Monitoring on again once ([details](SECURITY.md#how-the-app-is-protected)).
 
@@ -272,7 +272,7 @@ Kursor is built so that nothing leaves your Mac.
 - **It reads only what it asked for.** Input Monitoring is needed because the devices' settings channel shares a USB connection with typing and clicking. Kursor keeps only the replies to its own commands and drops every other report, keystrokes included.
 - **Sound is never recorded.** Kursor listens to the Mac's audio only while a Music-style profile is active, and analyses it in memory.
 - **One file on disk:** `~/Library/Application Support/Kursor/profiles.json`.
-- **Signed and checkable releases.** Every release is signed with the same Kursor certificate, ships a SHA-256 checksum and runs with the hardened runtime. Releases built by GitHub Actions also carry a build-provenance attestation.
+- **Signed and checkable releases.** Every release is signed with Kursor's own release certificate (new from 1.0.2), ships a SHA-256 checksum and runs with the hardened runtime. Releases built by GitHub Actions also carry a build-provenance attestation.
 
 Full details, including how to verify a download: [SECURITY.md](SECURITY.md).
 
