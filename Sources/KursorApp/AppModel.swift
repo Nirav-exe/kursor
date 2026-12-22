@@ -50,7 +50,12 @@ final class AppModel: ObservableObject {
     @Published var lastMessage: String?
     /// Switch profiles when an app listed in a profile comes to the front. Saved between launches.
     @Published var autoSwitchEnabled: Bool = UserDefaults.standard.object(forKey: "autoSwitchEnabled") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(autoSwitchEnabled, forKey: "autoSwitchEnabled") }
+        didSet {
+            UserDefaults.standard.set(autoSwitchEnabled, forKey: "autoSwitchEnabled")
+            guard autoSwitchEnabled, !oldValue else { return }
+            autoSwitch(to: autoSwitcher.turnedOn(frontmost: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+                                                 in: profiles, activeID: activeProfileID))
+        }
     }
     /// What the mouse's sensor accepts; the G502 HERO's range until the mouse has been read.
     @Published var dpiCapability: DPICapability = .g502Hero
@@ -341,9 +346,9 @@ final class AppModel: ObservableObject {
     // MARK: Auto-switch
 
     private var appObserver: NSObjectProtocol?
+    private var autoSwitcher = AutoSwitcher(ownBundleID: Bundle.main.bundleIdentifier)
 
-    /// A manual switch (menu bar or sidebar) holds until the next time another app comes
-    /// to the front, because auto-switch only acts on that event.
+    /// A manual switch (menu bar or sidebar) holds until a different app comes to the front.
     private func watchFrontApp() {
         appObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
@@ -355,11 +360,14 @@ final class AppModel: ObservableObject {
     }
 
     private func frontAppChanged(to bundleID: String?) {
-        guard autoSwitchEnabled, bundleID != Bundle.main.bundleIdentifier,
-              let profile = AutoSwitch.profile(forApp: bundleID, in: profiles, activeID: activeProfileID)
-        else { return }
+        autoSwitch(to: autoSwitcher.appActivated(bundleID, enabled: autoSwitchEnabled, in: profiles,
+                                                 activeID: activeProfileID), app: bundleID)
+    }
+
+    private func autoSwitch(to profile: Profile?, app: String? = nil) {
+        guard let profile else { return }
         activate(profile)
-        lastMessage = "Switched to \(profile.name) for \(bundleID ?? "this app")."
+        lastMessage = "Switched to \(profile.name) for \(app ?? "the app in front")."
     }
 
     // MARK: Devices

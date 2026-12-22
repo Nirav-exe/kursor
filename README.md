@@ -84,7 +84,7 @@ Have one? I'd love to hear whether it works.</sub>
 | Hardware | IOKit HID, Logitech HID++ 2.0, HID LampArray, report descriptor parsing |
 | Sound | Core Audio process tap and FFT band analysis (bass, mid, treble) |
 | Storage | One JSON file: `~/Library/Application Support/Kursor/profiles.json` |
-| Quality | XCTest (100 tests), GitHub Actions CI, hardened runtime, pinned actions |
+| Quality | XCTest (103 tests), GitHub Actions CI, hardened runtime, pinned actions |
 | Releases | Signed with Kursor's own release certificate, with a SHA-256 checksum in every release's notes |
 
 ## How it works
