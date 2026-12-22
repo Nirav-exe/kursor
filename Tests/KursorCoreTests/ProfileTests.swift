@@ -50,8 +50,8 @@ final class ProfileTests: XCTestCase {
 
     /// The development app must never read or change the everyday app's profiles.
     func testDevelopmentAppKeepsItsOwnFolder() {
-        XCTAssertEqual(ProfileStore.folderName(bundleIdentifier: "io.github.nirav-exe.Kursor"), "Kursor")
-        XCTAssertEqual(ProfileStore.folderName(bundleIdentifier: "io.github.nirav-exe.Kursor.dev"), "Kursor Dev")
-        XCTAssertEqual(ProfileStore.folderName(bundleIdentifier: nil), "Kursor")
+        XCTAssertEqual(AppVariant.name(bundleIdentifier: "io.github.nirav-exe.Kursor"), "Kursor")
+        XCTAssertEqual(AppVariant.name(bundleIdentifier: "io.github.nirav-exe.Kursor.dev"), "Kursor Dev")
+        XCTAssertEqual(AppVariant.name(bundleIdentifier: nil), "Kursor")
     }
 }

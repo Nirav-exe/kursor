@@ -20,12 +20,8 @@ public struct ProfileStore: Sendable {
     public init(directory: URL? = nil) {
         let base = directory ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent(Self.folderName(bundleIdentifier: Bundle.main.bundleIdentifier), isDirectory: true)
+            .appendingPathComponent(AppVariant.name, isDirectory: true)
         self.fileURL = base.appendingPathComponent("profiles.json")
-    }
-
-    static func folderName(bundleIdentifier: String?) -> String {
-        bundleIdentifier?.hasSuffix(".dev") == true ? "Kursor Dev" : "Kursor"
     }
 
     /// Where an unreadable profiles file is kept, so the next save can't overwrite it.

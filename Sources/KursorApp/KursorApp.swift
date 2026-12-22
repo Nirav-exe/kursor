@@ -37,7 +37,7 @@ struct KursorApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Window("Kursor", id: "dashboard") {
+        Window(AppVariant.name, id: "dashboard") {
             DashboardView()
                 .environmentObject(model)
                 // No .frame(minWidth:) here: a minimum on the whole split view stopped the page from

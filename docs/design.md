@@ -89,7 +89,8 @@ Screenshots (2x): `docs/screenshots/dashboard-light.png`, `dashboard-dark.png`,
 ## Logo
 
 `Resources/icon/AppIcon.svg` is the source; `swift scripts/make-icon.swift` renders it
-into `Resources/AppIcon.icns` and `docs/screenshots/app-icon.png`.
+into `Resources/AppIcon.icns` and `docs/screenshots/app-icon.png`. Kursor Dev has the same
+artwork on an orange tile with a DEV badge: `swift scripts/make-icon.swift --dev`.
 
 - A "K" built from two symbols, "|" and "<": the "|" is a tall white keycap-like bar
   with coral, amber and mint RGB stripes at its foot (the keyboard), and the "<" is a

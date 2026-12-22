@@ -12,7 +12,7 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 IconTile(symbol: "cursorarrow.rays", size: 30, glyph: 14)
-                Text("Kursor").font(.system(size: 19, weight: .black, design: .rounded))
+                Text(AppVariant.name).font(.system(size: 19, weight: .black, design: .rounded))
                 Spacer()
                 ThemeButton(key: ThemeChoice.menuBarKey, size: 28)
             }

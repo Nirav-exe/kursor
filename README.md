@@ -250,7 +250,7 @@ make test
 make run
 ```
 
-This makes `dist-dev/Kursor Dev.app`, a separate app with its own macOS permissions, settings and profiles, so test builds never disturb the Kursor you use every day. Quit one before opening the other, because both control the same keyboard and mouse. A build you make yourself opens without the first-launch warning.
+This makes `dist-dev/Kursor Dev.app`, a separate app with its own macOS permissions, settings and profiles, so test builds never disturb the Kursor you use every day. It has an orange icon with a DEV badge, and DEV next to its menu bar icon. Quit one before opening the other, because both control the same keyboard and mouse. A build you make yourself opens without the first-launch warning.
 
 | Command | What it makes |
 | --- | --- |

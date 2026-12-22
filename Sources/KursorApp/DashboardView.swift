@@ -33,7 +33,7 @@ struct DashboardView: View {
                     }
                     .sidebarListRow()
                 }
-                sectionHeader("Kursor").padding(.top, 10).sidebarListRow()
+                sectionHeader(AppVariant.name).padding(.top, 10).sidebarListRow()
                 SidebarRow(title: "Devices", symbol: "cable.connector", selected: selection == .devices) { selection = .devices }
                     .sidebarListRow()
                 SidebarRow(title: "Settings", symbol: "gearshape", selected: selection == .settings) { selection = .settings }
@@ -84,6 +84,7 @@ struct DashboardView: View {
             .toolbarBackground(.hidden, for: .windowToolbar)
             .navigationSplitViewColumnWidth(min: 560, ideal: 670)
         }
+        .navigationSubtitle(AppVariant.isDevelopment ? AppVariant.name : "")
         .tint(Theme.accent)
         .kursorTheme()
         .onAppear {

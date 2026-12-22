@@ -4,7 +4,7 @@
 #        scripts/bundle.sh --release         release app: dist/Kursor.app (replaces the one there)
 #        scripts/bundle.sh --release --zip   the same, plus a zip and its checksum
 # Kursor Dev has its own bundle ID, so its macOS permissions, settings and profiles are
-# separate from the Kursor you use every day.
+# separate from the Kursor you use every day. It has an orange icon and says DEV in the menu bar.
 set -euo pipefail
 
 RELEASE=0
@@ -25,9 +25,11 @@ cd "$(dirname "$0")/.."
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
 if (( RELEASE )); then
     NAME="Kursor"
+    ICON=AppIcon
     APP="dist/Kursor.app"
 else
     NAME="Kursor Dev"
+    ICON=AppIconDev
     APP="dist-dev/Kursor Dev.app"
 fi
 # Signing identity, in order of preference:
@@ -61,7 +63,7 @@ if (( ! RELEASE )); then
     /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID.dev" \
         -c "Set :CFBundleName $NAME" -c "Set :CFBundleDisplayName $NAME" "$PLIST"
 fi
-cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # made by scripts/make-icon.swift
+cp "Resources/$ICON.icns" "$APP/Contents/Resources/AppIcon.icns"   # made by scripts/make-icon.swift
 
 # Drop extended attributes (Finder info, quarantine) so the zip carries no AppleDouble
 # ._ files that would land inside the bundle and break its signature when unzipped.
