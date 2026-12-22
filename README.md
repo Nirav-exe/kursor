@@ -260,7 +260,7 @@ On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk 
 
 - **Dashboard:** opens when Kursor starts. While it's open, Kursor shows in the Dock and
   in Cmd-Tab like any app. Close the window and Kursor keeps running quietly.
-- **Menu bar:** Kursor's red and blue "|<" mark, top right. Click it to switch profiles or
+- **Menu bar:** Kursor's small white "|<" mark (black on a light menu bar), top right. Click it to switch profiles or
   open the dashboard. On a MacBook with a notch, the icon can hide behind the notch when the
   menu bar is full.
 - **Open it again:** opening Kursor.app while it's running brings the dashboard back.

@@ -1,15 +1,18 @@
 import AppKit
 
 /// Kursor's menu bar mark: the app icon's "|<" (a keycap bar with three stripe notches,
-/// and a mouse-pointer arrowhead), in colour: a red keyboard bar and a blue pointer.
+/// and a mouse-pointer arrowhead) as a small one-colour template, so macOS draws it white on a
+/// dark menu bar and black on a light one, like the system icons.
 enum MenuBarLogo {
-    static func image(height: CGFloat = 14) -> NSImage {
+    /// A 16 pt image with a 12 pt mark centred in it.
+    static func image(height: CGFloat = 16, markHeight: CGFloat = 12) -> NSImage {
         // Drawn in the app icon's 1024-unit space, cropped to the mark (x 262…782, y 242…782).
         let crop = CGRect(x: 262, y: 242, width: 520, height: 540)
-        let scale = height / crop.height
+        let scale = markHeight / crop.height
         let size = NSSize(width: (crop.width * scale).rounded(.up), height: height)
         let image = NSImage(size: size, flipped: true) { _ in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            ctx.translateBy(x: 0, y: (height - markHeight) / 2)
             ctx.scaleBy(x: scale, y: scale)
             ctx.translateBy(x: -crop.minX, y: -crop.minY)
             // "|": the keycap bar, with three notches where the icon has its RGB stripes.
@@ -17,7 +20,7 @@ enum MenuBarLogo {
             for y in [584.0, 644, 704] {
                 bar.append(NSBezierPath(rect: NSRect(x: 282, y: y, width: 128, height: 28)).reversed)
             }
-            NSColor(srgbRed: 1.0, green: 0.30, blue: 0.33, alpha: 1).setFill()   // red, #FF4D54
+            NSColor.black.setFill()   // a template: only the shape matters
             bar.fill()
 
             // "<": the notched pointer arrowhead.
@@ -29,14 +32,12 @@ enum MenuBarLogo {
             dart.close()
             dart.lineJoinStyle = .round
             dart.lineWidth = 28
-            let blue = NSColor(srgbRed: 0.26, green: 0.52, blue: 1.0, alpha: 1)    // blue, #4285FF
-            blue.setFill()
             dart.fill()
-            blue.setStroke()
+            NSColor.black.setStroke()
             dart.stroke()
             return true
         }
-        image.isTemplate = false   // keep the colours
+        image.isTemplate = true
         image.accessibilityDescription = "Kursor"
         return image
     }

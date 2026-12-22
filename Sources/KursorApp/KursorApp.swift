@@ -57,7 +57,7 @@ private struct MenuBarIcon: View {
 
     var body: some View {
         Image(nsImage: Self.logo)
-            .renderingMode(.original)
+            .renderingMode(.template)
             .onAppear(perform: showDashboard)
             .onReceive(NotificationCenter.default.publisher(for: .showDashboard)) { _ in showDashboard() }
     }

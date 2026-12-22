@@ -100,6 +100,6 @@ into `Resources/AppIcon.icns` and `docs/screenshots/app-icon.png`.
 ## Menu bar mark
 
 `Sources/KursorApp/MenuBarLogo.swift` draws the same "|<" from the app icon's geometry as
-a 14 pt image in colour: the bar red (#FF4D54, the keyboard) and the arrowhead blue
-(#4285FF, the mouse); both read on light and dark menu bars. The bar keeps three notches
+a one-colour template image, a 12 pt mark in a 16 pt frame. macOS tints it like the system
+icons: white on a dark menu bar, black on a light one. The bar keeps three notches
 where the icon has its RGB stripes.
