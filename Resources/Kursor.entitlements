@@ -4,7 +4,9 @@
 <dict>
     <!--
       Kursor runs with the hardened runtime and asks for exactly one extra capability.
-      No network, no JIT, no unsigned code, no library injection, no debugger attach.
+      No JIT, no unsigned code, no library injection, no debugger attach.
+      The only network request is the update check to api.github.com. It needs no entitlement,
+      because the app is not sandboxed.
       See SECURITY.md for why each permission exists.
     -->
     <key>com.apple.security.device.audio-input</key>
