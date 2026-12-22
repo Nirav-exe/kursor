@@ -151,14 +151,19 @@ private struct KursorThemeModifier: ViewModifier {
 /// The page: a plain Light or Dark background with a faint dot grid, and a giant faint "|<"
 /// watermark of the icon (the bar with its three stripes, and the dart) bottom right.
 struct GlassBackdrop: View {
+    /// The menu bar panel leaves the watermark out.
+    var watermark = true
+
     var body: some View {
         ZStack {
             Theme.page
             TechGrid(spacing: 24, color: Theme.pageDot)
-            GeometryReader { geo in
-                LogoWatermark()
-                    .frame(width: 520, height: 520)
-                    .position(x: geo.size.width - 200, y: geo.size.height - 220)
+            if watermark {
+                GeometryReader { geo in
+                    LogoWatermark()
+                        .frame(width: 520, height: 520)
+                        .position(x: geo.size.width - 200, y: geo.size.height - 220)
+                }
             }
         }
         .ignoresSafeArea()

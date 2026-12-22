@@ -80,7 +80,7 @@ control onto its shadow and respect Reduce Motion.
   capability chips. Below: Scan again, the last scan time and the Input Monitoring light. Device
   facts are collected in `AppModel.refreshDevices`, never per redraw.
 - Settings page: the same cards, one for Updates (version, status, Check now) and one for the macOS permissions.
-- Menu bar panel: the page and dot grid, profiles as keycaps, the devices card, Open Dashboard,
+- Menu bar panel: the page and dot grid (no logo or watermark), profiles as keycaps, the devices card, Open Dashboard,
   coffee, ⏻, and the theme button by the title.
 
 Screenshots (2x): `docs/screenshots/dashboard-light.png`, `dashboard-dark.png`,

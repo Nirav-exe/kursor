@@ -11,7 +11,6 @@ struct MenuBarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                IconTile(symbol: "cursorarrow.rays", size: 30, glyph: 14)
                 Text(AppVariant.name).font(.system(size: 19, weight: .black, design: .rounded))
                 Spacer()
                 ThemeButton(key: ThemeChoice.menuBarKey, size: 28)
@@ -84,7 +83,7 @@ struct MenuBarView: View {
         .frame(width: 300)
         .foregroundStyle(Theme.ink, Theme.inkSecondary)
         .fontDesign(.rounded)
-        .background(GlassBackdrop())
+        .background(GlassBackdrop(watermark: false))
         .tint(Theme.accent)
         .menuBarTheme()
     }
