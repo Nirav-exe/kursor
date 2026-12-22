@@ -384,7 +384,7 @@ struct ProfileEditor: View {
                 Spacer()
                 Toggle("On", isOn: $model.autoSwitchEnabled).toggleStyle(.switch)
             }
-            Text("Kursor switches to this profile when one of these apps comes to the front.")
+            Text("Kursor switches to this profile when one of these apps comes to the front, and back when you leave for an app no profile lists.")
                 .font(.caption).foregroundStyle(.secondary)
             ForEach(profile.autoActivateBundleIDs, id: \.self) { bundleID in
                 HStack {

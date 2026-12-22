@@ -169,7 +169,13 @@ final class AppModel: ObservableObject {
 
     // MARK: Profiles
 
+    /// Switches to a profile picked by hand.
     func activate(_ profile: Profile) {
+        autoSwitcher.pickedByHand()
+        makeActive(profile)
+    }
+
+    private func makeActive(_ profile: Profile) {
         activeProfileID = profile.id
         save()
         syncSound()
@@ -348,25 +354,26 @@ final class AppModel: ObservableObject {
     private var appObserver: NSObjectProtocol?
     private var autoSwitcher = AutoSwitcher(ownBundleID: Bundle.main.bundleIdentifier)
 
-    /// A manual switch (menu bar or sidebar) holds until a different app comes to the front.
+    /// The switching rules are in `AutoSwitcher`.
     private func watchFrontApp() {
         appObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             let bundleID = app?.bundleIdentifier
-            Task { @MainActor in self?.frontAppChanged(to: bundleID) }
+            let isRegularApp = app?.activationPolicy == .regular
+            Task { @MainActor in self?.frontAppChanged(to: bundleID, isRegularApp: isRegularApp) }
         }
     }
 
-    private func frontAppChanged(to bundleID: String?) {
-        autoSwitch(to: autoSwitcher.appActivated(bundleID, enabled: autoSwitchEnabled, in: profiles,
-                                                 activeID: activeProfileID), app: bundleID)
+    private func frontAppChanged(to bundleID: String?, isRegularApp: Bool) {
+        autoSwitch(to: autoSwitcher.appActivated(bundleID, isRegularApp: isRegularApp, enabled: autoSwitchEnabled,
+                                                 in: profiles, activeID: activeProfileID), app: bundleID)
     }
 
     private func autoSwitch(to profile: Profile?, app: String? = nil) {
         guard let profile else { return }
-        activate(profile)
+        makeActive(profile)
         lastMessage = "Switched to \(profile.name) for \(app ?? "the app in front")."
     }
 

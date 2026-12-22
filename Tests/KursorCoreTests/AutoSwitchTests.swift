@@ -53,9 +53,6 @@ final class AutoSwitchTests: XCTestCase {
         _ = switcher.appActivated(kursor, enabled: true, in: [code, music], activeID: code.id)
         XCTAssertEqual(switcher.appActivated("com.apple.Music", enabled: true, in: [code, music], activeID: code.id)?.id,
                        music.id)
-        // Leaving for an app no profile lists keeps the profile; coming back to a listed one switches.
-        XCTAssertNil(switcher.appActivated("com.apple.Safari", enabled: true, in: [code, music], activeID: music.id))
-        XCTAssertEqual(switcher.appActivated(claude, enabled: true, in: [code, music], activeID: music.id)?.id, code.id)
     }
 
     /// Turning auto-switch on acts at once on the app in front, even one that came there while it was off.
@@ -67,5 +64,95 @@ final class AutoSwitchTests: XCTestCase {
         XCTAssertNil(switcher.appActivated(claude, enabled: false, in: [code, music], activeID: music.id))
         _ = switcher.appActivated(kursor, enabled: false, in: [code, music], activeID: music.id)
         XCTAssertEqual(switcher.turnedOn(frontmost: kursor, in: [code, music], activeID: music.id)?.id, code.id)
+    }
+
+    // MARK: Going back
+
+    /// Runs app changes and picks the way AppModel does, keeping the active profile.
+    private struct Session {
+        var switcher = AutoSwitcher(ownBundleID: "io.github.nirav-exe.Kursor")
+        let profiles: [Profile]
+        var active: UUID?
+        var enabled = true
+        var name: String? { profiles.first { $0.id == active }?.name }
+
+        mutating func open(_ app: String?, regular: Bool = true) -> String? {
+            if let p = switcher.appActivated(app, isRegularApp: regular, enabled: enabled, in: profiles, activeID: active) {
+                active = p.id
+            }
+            return name
+        }
+        mutating func pick(_ profile: String) {
+            active = profiles.first { $0.name == profile }?.id
+            switcher.pickedByHand()
+        }
+    }
+
+    private func session(active: String) -> Session {
+        let profiles = [profile("Code", apps: [claude]), profile("Game", apps: []), profile("Music", apps: ["com.apple.Music"])]
+        return Session(profiles: profiles, active: profiles.first { $0.name == active }?.id)
+    }
+
+    func testLeavingForAnUnlistedAppGoesBack() {
+        var s = session(active: "Game")
+        XCTAssertEqual(s.open("com.apple.Music"), "Music")
+        XCTAssertEqual(s.open("com.apple.Safari"), "Game")
+        XCTAssertEqual(s.open("com.apple.finder"), "Game")
+    }
+
+    /// Goes back one step: to the profile active just before the last automatic switch.
+    func testGoesBackToTheProfileBeforeTheLastSwitch() {
+        var s = session(active: "Game")
+        XCTAssertEqual(s.open(claude), "Code")
+        XCTAssertEqual(s.open("com.apple.Music"), "Music")
+        XCTAssertEqual(s.open("com.apple.Safari"), "Code")
+        XCTAssertEqual(s.open("com.apple.finder"), "Code")
+    }
+
+    func testPickingByHandCancelsGoingBack() {
+        var s = session(active: "Code")
+        XCTAssertEqual(s.open("com.apple.Music"), "Music")
+        s.pick("Game")
+        XCTAssertEqual(s.open("com.apple.Safari"), "Game")
+        // Picking the profile that is already on counts too.
+        XCTAssertEqual(s.open("com.apple.Music"), "Music")
+        s.pick("Music")
+        XCTAssertEqual(s.open("com.apple.Safari"), "Music")
+        // The pick is what the next switch goes back to.
+        XCTAssertEqual(s.open(claude), "Code")
+        XCTAssertEqual(s.open("com.apple.Safari"), "Music")
+    }
+
+    func testKursorAndSystemWindowsAreNotLeaving() {
+        var s = session(active: "Game")
+        XCTAssertEqual(s.open("com.apple.Music"), "Music")
+        XCTAssertEqual(s.open(kursor), "Music")
+        XCTAssertEqual(s.open("com.apple.loginwindow", regular: false), "Music")
+        XCTAssertEqual(s.open("com.apple.Music"), "Music")
+        XCTAssertEqual(s.open("com.apple.Safari"), "Game")
+    }
+
+    func testNoGoingBackWhileOffOrToADeletedProfile() {
+        var s = session(active: "Game")
+        XCTAssertEqual(s.open("com.apple.Music"), "Music")
+        s.enabled = false
+        XCTAssertEqual(s.open("com.apple.Safari"), "Music")
+        s.enabled = true
+        XCTAssertEqual(s.open("com.apple.finder"), "Music")
+
+        let music = profile("Music", apps: ["com.apple.Music"])
+        var switcher = AutoSwitcher(ownBundleID: kursor)
+        _ = switcher.appActivated("com.apple.Music", enabled: true, in: [music], activeID: UUID())
+        XCTAssertNil(switcher.appActivated("com.apple.Safari", enabled: true, in: [music], activeID: music.id))
+    }
+
+    func testGoesBackAfterTurningOn() {
+        var s = session(active: "Game")
+        s.enabled = false
+        XCTAssertEqual(s.open("com.apple.Music"), "Game")
+        s.enabled = true
+        s.active = s.switcher.turnedOn(frontmost: nil, in: s.profiles, activeID: s.active)?.id
+        XCTAssertEqual(s.name, "Music")
+        XCTAssertEqual(s.open("com.apple.Safari"), "Game")
     }
 }
