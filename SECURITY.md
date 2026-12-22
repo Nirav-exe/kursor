@@ -40,7 +40,7 @@ an edit writes the keyboard's stored effect.
   first-open warning below still applies.
 - **Public builds**: tagged releases are built by GitHub Actions from the tagged commit
   (`.github/workflows/release.yml`) when a GitHub Mac runner is free, and the build log is
-  public. 1.0.1, 1.0.2 and 1.0.3 were built on my Mac with the same steps (`scripts/bundle.sh --zip`),
+  public. 1.0.1 to 1.0.4 were built on my Mac with the same steps (`scripts/bundle.sh --release --zip`),
   so they have no attestation. From 1.0.3 on, release zips no longer carry macOS AppleDouble
   (`._`) files, so unzipping with `unzip` instead of Finder keeps the signature valid.
 - **Checksums and provenance**: each release ships a SHA-256 checksum. Releases built by GitHub
@@ -51,10 +51,10 @@ an edit writes the keyboard's stored effect.
 ```sh
 # 1. The checksum must match the SHA-256 in the release notes
 #    (use the file name of the version you downloaded)
-shasum -a 256 Kursor-1.0.3-arm64.zip
+shasum -a 256 Kursor-1.0.4-arm64.zip
 
 # 2. For releases built by GitHub Actions, confirm it built this exact file from this repository
-#    (1.0.1, 1.0.2 and 1.0.3 were built on my Mac, so they have no attestation;
+#    (1.0.1 to 1.0.4 were built on my Mac, so they have no attestation;
 #    for them, steps 1 and 3 are the checks)
 gh attestation verify Kursor-<version>-arm64.zip --repo Nirav-exe/kursor
 
