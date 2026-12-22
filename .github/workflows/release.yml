@@ -56,7 +56,7 @@ jobs:
           fi
           echo "SIGN_IDENTITY=$EXPECTED_SHA1" >> "$GITHUB_ENV"
       - name: Build, sign and zip
-        run: scripts/bundle.sh --zip
+        run: scripts/bundle.sh --release --zip
       - name: Show the signing identity
         run: codesign -d -r- dist/Kursor.app
       # GitHub only records attestations for public repositories on personal plans,

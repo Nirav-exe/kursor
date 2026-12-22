@@ -1,16 +1,40 @@
 #!/usr/bin/env bash
-# Builds Kursor.app from source, signs it, and (with --zip) packages it with a checksum.
-# Usage: scripts/bundle.sh [--zip]
+# Builds the app from source and signs it.
+# Usage: scripts/bundle.sh                   development app: "dist-dev/Kursor Dev.app"
+#        scripts/bundle.sh --release         release app: dist/Kursor.app (replaces the one there)
+#        scripts/bundle.sh --release --zip   the same, plus a zip and its checksum
+# Kursor Dev has its own bundle ID, so its macOS permissions, settings and profiles are
+# separate from the Kursor you use every day.
 set -euo pipefail
+
+RELEASE=0
+ZIP_IT=0
+for arg in "$@"; do
+    case "$arg" in
+        --release) RELEASE=1 ;;
+        --zip) ZIP_IT=1 ;;
+        *) echo "Unknown option: $arg (use --release, --zip)" >&2; exit 2 ;;
+    esac
+done
+if (( ZIP_IT && ! RELEASE )); then
+    echo "--zip packages a release: use --release --zip" >&2
+    exit 2
+fi
 
 cd "$(dirname "$0")/.."
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
-APP=dist/Kursor.app
+if (( RELEASE )); then
+    NAME="Kursor"
+    APP="dist/Kursor.app"
+else
+    NAME="Kursor Dev"
+    APP="dist-dev/Kursor Dev.app"
+fi
 # Signing identity, in order of preference:
 #   1. SIGN_IDENTITY from the environment (release builds set it to the
 #      "Kursor Release Signing" certificate from the repository's secrets);
 #   2. "Kursor Local Signing" from the login keychain, if scripts/make-signing-cert.sh made it.
-#      A stable identity keeps macOS permissions (Input Monitoring) across rebuilds;
+#      A stable identity keeps macOS permissions across rebuilds;
 #   3. "-", ad-hoc signing (no certificate).
 LOCAL_IDENTITY="Kursor Local Signing"
 if [[ -z "${SIGN_IDENTITY:-}" && -z "${CI:-}" ]] \
@@ -22,7 +46,7 @@ SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 # Map the source folder to "." so the binary does not carry the builder's home path.
 PREFIX_MAP=(-Xswiftc -file-prefix-map -Xswiftc "$PWD=.")
 
-echo "==> Building Kursor $VERSION (release, Apple silicon)"
+echo "==> Building $NAME $VERSION (release, Apple silicon)"
 swift build -c release --arch arm64 --product KursorApp "${PREFIX_MAP[@]}"
 BIN=$(swift build -c release --arch arm64 --show-bin-path "${PREFIX_MAP[@]}")/KursorApp
 
@@ -31,6 +55,12 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Kursor"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+if (( ! RELEASE )); then
+    PLIST="$APP/Contents/Info.plist"
+    BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLIST")
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID.dev" \
+        -c "Set :CFBundleName $NAME" -c "Set :CFBundleDisplayName $NAME" "$PLIST"
+fi
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # made by scripts/make-icon.swift
 
 # Drop extended attributes (Finder info, quarantine) so the zip carries no AppleDouble
@@ -43,7 +73,7 @@ codesign --force --options runtime --timestamp=none \
     --sign "$SIGN_IDENTITY" "$APP"
 codesign --verify --strict --verbose=2 "$APP"
 
-if [[ "${1:-}" == "--zip" ]]; then
+if (( ZIP_IT )); then
     ZIP="dist/Kursor-$VERSION-arm64.zip"
     echo "==> Packaging $ZIP"
     rm -f "$ZIP"
@@ -52,4 +82,8 @@ if [[ "${1:-}" == "--zip" ]]; then
     cat "$ZIP.sha256"
 fi
 
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    echo "Note: signed ad-hoc, so macOS will ask for permissions again after every rebuild."
+    echo "      Run scripts/make-signing-cert.sh once to stop that."
+fi
 echo "==> Done: $APP"

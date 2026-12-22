@@ -84,7 +84,7 @@ Have one? I'd love to hear whether it works.</sub>
 | Hardware | IOKit HID, Logitech HID++ 2.0, HID LampArray, report descriptor parsing |
 | Sound | Core Audio process tap and FFT band analysis (bass, mid, treble) |
 | Storage | One JSON file: `~/Library/Application Support/Kursor/profiles.json` |
-| Quality | XCTest (99 tests), GitHub Actions CI, hardened runtime, pinned actions |
+| Quality | XCTest (100 tests), GitHub Actions CI, hardened runtime, pinned actions |
 | Releases | Signed with Kursor's own release certificate, with a SHA-256 checksum in every release's notes |
 
 ## How it works
@@ -244,13 +244,22 @@ cd kursor
 make test
 ```
 
-#### 3. Build, sign and open Kursor.app
+#### 3. Build, sign and open Kursor Dev
 
 ```sh
 make run
 ```
 
-A build you make yourself opens without the first-launch warning. Want a zip with a checksum, like the release? Run `make zip`; both end up in `dist/`.
+This makes `dist-dev/Kursor Dev.app`, a separate app with its own macOS permissions, settings and profiles, so test builds never disturb the Kursor you use every day. Quit one before opening the other, because both control the same keyboard and mouse. A build you make yourself opens without the first-launch warning.
+
+| Command | What it makes |
+| --- | --- |
+| `make app` | `dist-dev/Kursor Dev.app` |
+| `make run` | The same, then opens it |
+| `make release` | `dist/Kursor.app`, **replacing the one there** |
+| `make zip` | The same as `make release`, plus a zip with a checksum |
+
+To keep Kursor Dev's permissions when you rebuild, run `scripts/make-signing-cert.sh` once. It makes a signing certificate that stays on your Mac.
 
 ### Permissions
 
@@ -280,11 +289,11 @@ Full details, including how to verify a download: [SECURITY.md](SECURITY.md).
 
 ### Good to know
 
-- **Rebuilding resets Input Monitoring.** A build you make yourself gets a new signature
-  each time, so macOS forgets the permission. Remove Kursor in System Settings > Privacy &
-  Security > Input Monitoring, add the new `dist/Kursor.app` and switch it on. Signed
-  releases won't have this problem. If you rebuild often, `scripts/make-signing-cert.sh`
-  makes a local signing certificate that avoids it.
+- **Rebuilding resets permissions, unless you sign your builds.** Without a certificate, each
+  build gets a new signature, so macOS forgets Input Monitoring and asks about system audio
+  again. Run `scripts/make-signing-cert.sh` once to avoid it. Otherwise, remove Kursor Dev in
+  System Settings > Privacy & Security > Input Monitoring, add the new
+  `dist-dev/Kursor Dev.app` and switch it on. Signed releases don't have this problem.
 - **G HUB and Kursor don't share.** If Logitech G HUB is running, it may overwrite Kursor's
   settings. Quit it first.
 - **Only two devices are confirmed so far.** The others in "Also works with" above follow

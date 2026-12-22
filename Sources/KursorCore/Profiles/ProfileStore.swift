@@ -2,6 +2,7 @@ import Foundation
 
 /// Saves profiles as human-readable JSON on this Mac only.
 /// Default location: ~/Library/Application Support/Kursor/profiles.json
+/// (Kursor Dev, the development build, uses its own "Kursor Dev" folder.)
 public struct ProfileStore: Sendable {
     public struct Contents: Codable, Equatable, Sendable {
         public var version: Int = 1
@@ -19,8 +20,12 @@ public struct ProfileStore: Sendable {
     public init(directory: URL? = nil) {
         let base = directory ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Kursor", isDirectory: true)
+            .appendingPathComponent(Self.folderName(bundleIdentifier: Bundle.main.bundleIdentifier), isDirectory: true)
         self.fileURL = base.appendingPathComponent("profiles.json")
+    }
+
+    static func folderName(bundleIdentifier: String?) -> String {
+        bundleIdentifier?.hasSuffix(".dev") == true ? "Kursor Dev" : "Kursor"
     }
 
     /// Where an unreadable profiles file is kept, so the next save can't overwrite it.
@@ -59,6 +64,6 @@ public struct UnreadableProfiles: LocalizedError {
 
     public var errorDescription: String? {
         guard let backupURL else { return "The file couldn't be read: \(underlying.localizedDescription)" }
-        return "The old file is kept as \(backupURL.lastPathComponent) in Application Support › Kursor."
+        return "The old file is kept as \(backupURL.lastPathComponent) in Application Support › \(backupURL.deletingLastPathComponent().lastPathComponent)."
     }
 }

@@ -47,4 +47,11 @@ final class ProfileTests: XCTestCase {
         // With the bad file moved aside, the next load starts from the defaults.
         XCTAssertEqual(try store.load().profiles.map(\.name), ["Coding", "Gaming", "Music"])
     }
+
+    /// The development app must never read or change the everyday app's profiles.
+    func testDevelopmentAppKeepsItsOwnFolder() {
+        XCTAssertEqual(ProfileStore.folderName(bundleIdentifier: "io.github.nirav-exe.Kursor"), "Kursor")
+        XCTAssertEqual(ProfileStore.folderName(bundleIdentifier: "io.github.nirav-exe.Kursor.dev"), "Kursor Dev")
+        XCTAssertEqual(ProfileStore.folderName(bundleIdentifier: nil), "Kursor")
+    }
 }
