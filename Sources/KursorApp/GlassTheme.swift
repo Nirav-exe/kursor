@@ -94,9 +94,11 @@ enum Theme {
     static let pagePadding: CGFloat = 26
 }
 
-/// The saved theme: "light", "dark", or empty to follow the macOS appearance.
+/// A saved theme: "light", "dark", or empty to follow the macOS appearance. The dashboard and the
+/// menu bar panel each have their own, so switching one never changes the other.
 enum ThemeChoice {
     static let key = "theme"
+    static let menuBarKey = "menuBarTheme"
     static func scheme(_ stored: String) -> ColorScheme? {
         switch stored {
         case "light": .light
@@ -107,8 +109,36 @@ enum ThemeChoice {
 }
 
 extension View {
-    /// Applies the saved theme (or the macOS appearance) to a window, panel or popover.
+    /// Applies the dashboard's saved theme (or the macOS appearance) to its window or a popover.
     func kursorTheme() -> some View { modifier(KursorThemeModifier()) }
+    /// Applies the menu bar panel's own saved theme (or the macOS appearance) to the panel only.
+    func menuBarTheme() -> some View { modifier(MenuBarThemeModifier()) }
+}
+
+/// macOS ignores `preferredColorScheme` in a MenuBarExtra panel, so this sets the appearance of
+/// the panel's window itself.
+private struct MenuBarThemeModifier: ViewModifier {
+    @AppStorage(ThemeChoice.menuBarKey) private var theme = ""
+    func body(content: Content) -> some View {
+        content.background(WindowAppearance(scheme: ThemeChoice.scheme(theme)))
+    }
+}
+
+private struct WindowAppearance: NSViewRepresentable {
+    let scheme: ColorScheme?
+
+    final class Probe: NSView {
+        var wanted: NSAppearance? { didSet { window?.appearance = wanted } }
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.appearance = wanted
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) {
+        view.wanted = scheme.flatMap { NSAppearance(named: $0 == .dark ? .darkAqua : .aqua) }
+    }
 }
 
 private struct KursorThemeModifier: ViewModifier {
@@ -588,12 +618,18 @@ struct Chip: View {
     }
 }
 
-/// The round sun / moon button in the sidebar footer: flips between Light and Dark. Until it is
-/// pressed, Kursor follows the macOS appearance.
+/// The round sun / moon button: flips between Light and Dark. The one in the sidebar footer
+/// changes the dashboard, the one in the menu bar panel changes only the panel. Until it is
+/// pressed, each follows the macOS appearance.
 struct ThemeButton: View {
-    @AppStorage(ThemeChoice.key) private var theme = ""
+    @AppStorage private var theme: String
     @Environment(\.colorScheme) private var scheme
-    var size: CGFloat = 32
+    private let size: CGFloat
+
+    init(key: String = ThemeChoice.key, size: CGFloat = 32) {
+        _theme = AppStorage(wrappedValue: "", key)
+        self.size = size
+    }
 
     var body: some View {
         Button {

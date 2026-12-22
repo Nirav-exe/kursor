@@ -11,11 +11,14 @@ SF Mono. Mockups: `docs/design/logo-style-light.png`, `logo-style-dark.png` and
 
 Light (white) and Dark (black) come from the same views. Every colour that differs is a dynamic
 token in `Theme` (`GlassTheme.swift`), built with `Theme.adaptive(light, dark)`, an `NSColor`
-that resolves against the window's appearance. The choice is stored with
-`@AppStorage("theme")` (`"light"`, `"dark"`, or empty to follow macOS) and applied with
-`.kursorTheme()` (a `preferredColorScheme`) to the dashboard, the menu bar panel and the colour
-wheel popover. The round sun / moon button in the sidebar footer (between coffee and ⏻, tooltip
-"Switch theme") flips it with animations off, so the window changes in one frame.
+that resolves against the window's appearance. The dashboard and the menu bar panel each keep
+their own choice (`"light"`, `"dark"`, or empty to follow macOS), flipped by the round sun / moon
+button in each (tooltip "Switch theme") with animations off, so the window changes in one frame:
+
+- Dashboard and colour wheel popover: `@AppStorage("theme")`, applied with `.kursorTheme()` (a
+  `preferredColorScheme`).
+- Menu bar panel: `@AppStorage("menuBarTheme")`, applied with `.menuBarTheme()`, which sets the
+  panel window's `appearance`, because macOS ignores `preferredColorScheme` in a menu bar panel.
 
 | Token | Light | Dark | Used for |
 | --- | --- | --- | --- |
