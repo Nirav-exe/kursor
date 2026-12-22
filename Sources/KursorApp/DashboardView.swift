@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 enum SidebarItem: Hashable {
     case profile(UUID)
     case devices
-    case security
+    case settings
 }
 
 /// The full window: profiles on the left, the selected profile's settings on the right.
@@ -36,7 +36,7 @@ struct DashboardView: View {
                 sectionHeader("Kursor").padding(.top, 10).sidebarListRow()
                 SidebarRow(title: "Devices", symbol: "cable.connector", selected: selection == .devices) { selection = .devices }
                     .sidebarListRow()
-                SidebarRow(title: "Security", symbol: "lock.shield", selected: selection == .security) { selection = .security }
+                SidebarRow(title: "Settings", symbol: "gearshape", selected: selection == .settings) { selection = .settings }
                     .sidebarListRow()
             }
             .listStyle(.sidebar)
@@ -68,8 +68,8 @@ struct DashboardView: View {
                 }
             case .devices:
                 DevicesView()
-            case .security:
-                SecurityView()
+            case .settings:
+                SettingsView()
             case nil:
                 ContentUnavailableView("Pick a profile", systemImage: "keyboard",
                                        description: Text("Each profile sets your keyboard and mouse together."))
@@ -535,7 +535,7 @@ struct ProfileEditor: View {
     }
 }
 
-// MARK: - Devices and security
+// MARK: - Devices and settings
 
 /// The top of every profile page: its icon and name, whether it is active, and a live
 /// readout of the devices and the mouse's DPI.
@@ -696,13 +696,21 @@ extension KursorCore.RGBColor {
     }
 }
 
-struct SecurityView: View {
+struct SettingsView: View {
     @State private var inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+    /// nil until the first check finishes.
+    @State private var update: UpdateStatus?
+    @State private var checking = false
+    @State private var lastChecked: Date?
+
+    private static let version =
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
 
     var body: some View {
         ScrollView {
             GlassGroup {
                 VStack(alignment: .leading, spacing: Theme.gap) {
+                    updatesCard
                     permissionsCard
                     Link("What Kursor can access: read the privacy notes on GitHub",
                          destination: URL(string: "https://github.com/Nirav-exe/kursor#privacy-and-security")!)
@@ -712,9 +720,74 @@ struct SecurityView: View {
             }
         }
         .tint(Theme.accent)
-        .navigationTitle("Security")
+        .navigationTitle("Settings")
         .onAppear {
             inputMonitoringOn = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+            checkForUpdate()
+        }
+    }
+
+    /// Runs each time the page opens and from Check now. Only asks; never downloads.
+    private func checkForUpdate() {
+        guard !checking else { return }
+        checking = true
+        Task {
+            update = await UpdateChecker(installed: Self.version).check()
+            lastChecked = Date()
+            checking = false
+        }
+    }
+
+    private var updatesCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: "Updates", symbol: "arrow.triangle.2.circlepath")
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Kursor \(Self.version)").font(.system(size: 15, weight: .black, design: .rounded))
+                    updateStatusLine
+                }
+                Spacer()
+                if !checking, case .updateAvailable(_, let url) = update {
+                    Button("Download") { NSWorkspace.shared.open(url) }
+                        .glassButton(prominent: true)
+                        .help("Open the release page in your browser")
+                }
+            }
+            HStack(spacing: 14) {
+                Button { checkForUpdate() } label: { Label("Check now", systemImage: "arrow.clockwise") }
+                    .glassButton()
+                    .disabled(checking)
+                if let lastChecked {
+                    HStack(spacing: 6) {
+                        HUDLabel("Last checked", prominent: false)
+                        Text(lastChecked, style: .time).font(.system(size: 12, weight: .heavy, design: .rounded))
+                    }
+                }
+            }
+            Text("Kursor asks GitHub for the latest version when you open this page or press Check now. It never downloads or installs anything by itself.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .glassCard()
+    }
+
+    @ViewBuilder private var updateStatusLine: some View {
+        if checking {
+            Text("Checking…").font(.callout).foregroundStyle(.secondary)
+        } else {
+            switch update {
+            case .upToDate:
+                Label("You're up to date (\(Self.version))", systemImage: "checkmark.circle.fill")
+                    .font(.callout.weight(.semibold)).foregroundStyle(Theme.okText)
+            case .updateAvailable(let version, _):
+                Label("Version \(version) is available", systemImage: "arrow.down.circle.fill")
+                    .font(.callout.weight(.semibold)).foregroundStyle(Theme.accent)
+            case .failed(let reason):
+                Text("Couldn't check: \(reason)").font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            case nil:
+                EmptyView()
+            }
         }
     }
 
@@ -970,8 +1043,8 @@ private struct QuitButtonStyle: ViewModifier {
     }
 }
 
-/// Opens Nirav's Buy Me a Coffee page in the default browser. Kursor itself makes no network
-/// connection; macOS hands the link to the browser.
+/// Opens Nirav's Buy Me a Coffee page in the default browser. Kursor itself connects to nothing
+/// here; macOS hands the link to the browser.
 struct CoffeeButton: View {
     static let url = URL(string: "https://buymeacoffee.com/niravniyarb")!
     static let yellow = Color(hex: 0xFFDD00)

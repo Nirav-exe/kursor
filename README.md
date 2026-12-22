@@ -8,7 +8,7 @@ A small, native **macOS menu bar app** that controls your keyboard and mouse tog
 
 It works with **Logitech mice** and **keyboards with an Evision controller**, plus any brand's **Dynamic Lighting** devices, like my own **Logitech G502 HERO** and **EvoFox Ronin TKL**. One Coding, Gaming or Music profile switches both devices at once, so you don't need Logitech G HUB and a vendor app that only runs on Windows.
 
-**Status:** version 1.0.2 is out. [Download it](https://github.com/Nirav-exe/Kursor/releases/latest) or build it from source. New in 1.0.2: the Privacy page is now called Security and only holds the Input Monitoring and Screen & System Audio Recording settings. The full privacy notes are [below](#privacy-and-security).
+**Status:** version 1.0.2 is out. [Download it](https://github.com/Nirav-exe/Kursor/releases/latest) or build it from source. New in 1.0.2: the Privacy page is now called Security and only holds the Input Monitoring and Screen & System Audio Recording settings. The next release renames that page to Settings and adds an update check. The full privacy notes are [below](#privacy-and-security).
 
 I built this project because **I didn't want to open two separate vendor apps** for my mouse and keyboard. Now one small app does both.
 
@@ -44,7 +44,8 @@ The keyboard protocol is written up in [docs/keyboard-protocol.md](docs/keyboard
 - **Lights that follow the music.** Kursor listens to whatever the Mac is playing and turns it into bass, mid and treble. The keyboard becomes an equaliser with falling notes, a pulse or ripples across the keys, and the mouse changes colour with the beat. Nothing is recorded.
 - **Keyboard lighting.** A solid colour from an in-app colour wheel, or any of the keyboard's 19 built-in effects (wave, ripples, rain, fireworks and more), with brightness and speed.
 - **Mouse lighting and DPI.** The G502's logo and DPI strip can be solid, breathing, colour cycle or match the keyboard. DPI goes from 100 to 25,600, picked from a scroller of presets, with your own levels for the mouse's DPI button.
-- **A Security page with the two switches Kursor needs.** It shows whether Input Monitoring is on, and opens Input Monitoring or Screen & System Audio Recording in System Settings with one click.
+- **An update check you can see.** The Settings page shows your version and asks GitHub whether a newer one is out, when you open the page or press **Check now**. Download only opens the release page in your browser; nothing installs by itself.
+- **A Settings page with the two switches Kursor needs.** It shows whether Input Monitoring is on, and opens Input Monitoring or Screen & System Audio Recording in System Settings with one click.
 - **A Devices page that tells you what's going on.** Each device shows how it's connected (USB, receiver or Bluetooth), the protocol it speaks, its USB ID, what it can do and whether Kursor can reach it.
 - **Lives in the menu bar.** Switch profiles from the menu bar without opening anything. The ⏻ button asks first, then quits Kursor completely, with nothing left running.
 
@@ -83,7 +84,7 @@ Have one? I'd love to hear whether it works.</sub>
 | Hardware | IOKit HID, Logitech HID++ 2.0, HID LampArray, report descriptor parsing |
 | Sound | Core Audio process tap and FFT band analysis (bass, mid, treble) |
 | Storage | One JSON file: `~/Library/Application Support/Kursor/profiles.json` |
-| Quality | XCTest (90 tests), GitHub Actions CI, hardened runtime, pinned actions |
+| Quality | XCTest (99 tests), GitHub Actions CI, hardened runtime, pinned actions |
 | Releases | Signed with Kursor's own release certificate, with a SHA-256 checksum in every release's notes |
 
 ## How it works
@@ -194,7 +195,8 @@ kursor/
 │   │   ├── Devices/            Evision and Logitech drivers, write throttle
 │   │   ├── Lighting/           Dynamic Lighting (HID LampArray)
 │   │   ├── Audio/              System audio tap, sound analysis, visualiser
-│   │   └── Profiles/           Profiles, auto-switch by app, JSON storage
+│   │   ├── Profiles/           Profiles, auto-switch by app, JSON storage
+│   │   └── Updates/            The update check
 │   └── kursor-probe/           Command-line tool for testing devices
 ├── Tests/KursorCoreTests/      Unit tests
 ├── Resources/                  Info.plist, entitlements and app icon
@@ -252,7 +254,7 @@ A build you make yourself opens without the first-launch warning. Want a zip wit
 
 ### Permissions
 
-On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk to the devices. If you use a Music-style profile, it also asks for **Screen & System Audio Recording**. The **Security** page in the dashboard shows both and opens the right System Settings pane.
+On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk to the devices. If you use a Music-style profile, it also asks for **Screen & System Audio Recording**. The **Settings** page in the dashboard shows both and opens the right System Settings pane.
 
 ## Where to find it
 
@@ -266,9 +268,9 @@ On first launch macOS asks for **Input Monitoring**, which Kursor needs to talk 
 
 ## Privacy and security
 
-Kursor is built so that nothing leaves your Mac.
+Kursor is built so that your data stays on your Mac.
 
-- **No internet access.** No analytics, no crash reporter and no auto-updater.
+- **One network request, the update check.** When you open Settings or press Check now, Kursor asks `api.github.com` for its latest release. It sends only a standard request with the app version in the User-Agent, and never downloads anything. No analytics, no crash reporter and no automatic installs.
 - **It reads only what it asked for.** Input Monitoring is needed because the devices' settings channel shares a USB connection with typing and clicking. Kursor keeps only the replies to its own commands and drops every other report, keystrokes included.
 - **Sound is never recorded.** Kursor listens to the Mac's audio only while a Music-style profile is active, and analyses it in memory.
 - **One file on disk:** `~/Library/Application Support/Kursor/profiles.json`.

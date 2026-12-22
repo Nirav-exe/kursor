@@ -11,7 +11,7 @@ built from this code.
 | Keyboard and mouse settings channels (USB HID), which needs macOS **Input Monitoring** | Always | To change lighting and DPI. On both the EvoFox Ronin and the G502 the settings channel shares one USB interface with the typing/clicking collections, so macOS treats opening it as input monitoring. Kursor only looks for the device's replies to its own commands (`EvoFoxRoninDriver.receive`, `HIDPPChannel.receive`); every other report, keystrokes included, is dropped by report ID before it is even copied (`HIDDevice.acceptedReportIDs`), never stored, logged or sent anywhere. |
 | The Mac's sound output (macOS "System Audio Recording" permission) | Only while the active profile uses a sound style (like Music) | So the keyboard and mouse lights can follow your music. Sound is turned into a few volume levels in memory and thrown away. Nothing is recorded or saved. |
 | Files | Always | One file: `~/Library/Application Support/Kursor/profiles.json`. |
-| Network | Never | Kursor has no network code, no analytics, no crash reporter and no auto-updater. |
+| Network | Only when you open the Settings page or press **Check now** | The update check (`UpdateChecker.swift`), Kursor's only network request: it asks `api.github.com` for the latest release. It sends nothing but a standard request with the app version in the User-Agent, keeps no cookies or cache, and never downloads or installs anything. As with any website, GitHub sees your IP address. No analytics and no crash reporter. |
 
 macOS has no Info.plist text for the Input Monitoring prompt, so this page is the
 explanation. Releases are all signed with the same certificate, so macOS keeps the

@@ -76,7 +76,7 @@ control onto its shadow and respect Reduce Motion.
   colour as a dot (grey-blue when disconnected), the name, a connection pill, a spec grid and
   capability chips. Below: Scan again, the last scan time and the Input Monitoring light. Device
   facts are collected in `AppModel.refreshDevices`, never per redraw.
-- Privacy page: the same cards, with coloured sticker tiles per row.
+- Settings page: the same cards, one for Updates (version, status, Check now) and one for the macOS permissions.
 - Menu bar panel: the page and dot grid, profiles as keycaps, the devices card, Open Dashboard,
   coffee, ⏻, and the theme button by the title.
 
